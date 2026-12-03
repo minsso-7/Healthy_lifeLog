@@ -1,0 +1,21 @@
+# 이클립스 빌드 및 컴파일 결과물
+/build/
+/bin/
+*.class
+*.war
+*.ear
+
+# 이클립스 워크스페이스 및 로컬 설정 (PC별 경로 충돌 방지)
+/.settings/
+/.metadata/
+/Servers/
+*.tmp
+*.bak
+
+# 업로드된 테스트 이미지 파일 (폴더 유지를 위한 .gitkeep만 포함)
+/src/main/webapp/upload/*
+!/src/main/webapp/upload/.gitkeep
+
+# OS 생성 파일
+.DS_Store
+Thumbs.db
