@@ -34,6 +34,7 @@ public class FoodDAO {
 	           e.printStackTrace();
 	       }
 	   }
+	// 음식 목록 전체 조회
 	public ArrayList<FoodDTO> getFoodlist(){
 		ArrayList<FoodDTO> list = new ArrayList<FoodDTO>();
 		
@@ -68,6 +69,7 @@ public class FoodDAO {
 	    }
 	    return list;
 	}
+	// 음식 이름으로 검색
 	public ArrayList<FoodDTO> searchFood(String food_name){
 		ArrayList<FoodDTO> list = new ArrayList<FoodDTO>();
 		String sql = "select * from food_master where food_name like ? order by food_name";
@@ -101,6 +103,7 @@ public class FoodDAO {
 	    }
 	    return list;
 	}
+	// 음식 ID로 특정 음식 한 개 조회
 	public FoodDTO getFood(int food_id){
 		FoodDTO dto = null;
 		String sql = "select * from food_master where food_id=?";
@@ -118,7 +121,7 @@ public class FoodDAO {
 				dto.setCarbs(rs.getDouble("carbs"));
 				dto.setProtein(rs.getDouble("protein"));
 				dto.setFat(rs.getDouble("fat"));
-			}
+			} 
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} finally {
