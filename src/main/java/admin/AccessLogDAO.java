@@ -9,15 +9,6 @@ import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.sql.DataSource;
 
-/*
- * access_logs (로그인 기록) DAO
- *
- * [팀원 호출용] 로그인 성공 직후 1번 호출 (박동석 loginPro)
- *
- *   <%@ page import="admin.AccessLogDAO" %>
- *   AccessLogDAO.getInstance().insertLog(user_id, request.getRemoteAddr());
- *
- */
 public class AccessLogDAO {
 
 	Connection conn = null;

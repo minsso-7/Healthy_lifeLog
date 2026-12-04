@@ -1,6 +1,7 @@
 <%@page import="user.usersDto"%>
 <%@page import="user.usersDao"%>
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@page import="admin.AccessLogDAO"%>
+<%@page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
 	request.setCharacterEncoding("UTF-8");
 
@@ -33,6 +34,9 @@
 		session.setAttribute("role", udto.getRole());
 
 		// TODO: 김효석님 access_logs 기록 DAO 메서드 연동 위치
+		 
+  		AccessLogDAO.getInstance().insertLog(udto.getUser_id(),request.getRemoteAddr());
+
 %>
 		<script type="text/javascript">
 			alert("<%= udto.getNickname() %>님 환영합니다!");
