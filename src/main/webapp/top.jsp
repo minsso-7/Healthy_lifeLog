@@ -19,7 +19,7 @@
 <body>
     <header class="site-header">
         <div class="nav-wrap">
-            <a href="<%= ctx %>/index.jsp" class="logo">Healthy_lifeLog</a>
+            <a href="<%= ctx %>/main.jsp" class="logo">Healthy_lifeLog</a>
 
             <!-- 기능별 메인 메뉴 -->
             <nav class="main-nav">
