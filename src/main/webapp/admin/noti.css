@@ -1,0 +1,225 @@
+@charset "UTF-8";
+/* 알림 목록 화면(noti_list.jsp) 전용 CSS */
+
+.noti-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+/* 제목 + 안 읽은 개수 + 모두 읽음 버튼 한 줄 */
+.noti-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.noti-head .page-title {
+    margin-bottom: 0;
+}
+
+.noti-unread {
+    flex: 1;
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.noti-unread strong {
+    color: #16a34a;
+}
+
+/* 종류별 필터 탭 + 모두 읽음 버튼 한 줄 */
+.noti-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.noti-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.noti-tabs a {
+    padding: 6px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.noti-tabs a:hover {
+    border-color: #16a34a;
+    color: #16a34a;
+}
+
+.noti-tabs a.active {
+    background-color: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+}
+
+.noti-empty {
+    text-align: center;
+    color: #6b7280;
+}
+
+.noti-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.noti-item {
+    display: flex; /* 왼쪽 알림 내용 + 오른쪽 삭제 버튼 */
+    align-items: stretch;
+}
+
+.noti-item + .noti-item {
+    border-top: 1px solid #e5e7eb;
+}
+
+.noti-item a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    color: #6b7280; /* 읽은 알림은 흐리게 */
+}
+
+.noti-item a:hover {
+    background-color: #f9fafb;
+}
+
+/* 안 읽은 알림은 진하게 + 왼쪽 초록 줄 */
+.noti-item.unread a {
+    color: #111827;
+    font-weight: 600;
+    background-color: #f0fdf4;
+    box-shadow: inset 3px 0 0 #16a34a;
+}
+
+.noti-type {
+    flex-shrink: 0;
+    min-width: 64px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background-color: #e5e7eb;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.noti-type.type-COMMENT { background-color: #dbeafe; color: #1d4ed8; }
+.noti-type.type-COACH   { background-color: #dcfce7; color: #15803d; }
+.noti-type.type-REPORT  { background-color: #fee2e2; color: #b91c1c; }
+.noti-type.type-REMIND  { background-color: #fef3c7; color: #b45309; }
+.noti-type.type-NOTICE  { background-color: #ede9fe; color: #6d28d9; }
+
+.noti-msg {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+}
+
+.noti-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #9ca3af;
+    font-weight: 400;
+}
+
+/* 알림 오른쪽 삭제 버튼 */
+.noti-del {
+    display: flex;
+    margin: 0;
+}
+
+.noti-del button {
+    width: 44px;
+    border: none;
+    border-left: 1px solid #f3f4f6;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.noti-del button:hover {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+/* 목록 아래 오른쪽 읽은 알림 삭제 버튼 (빨간 글씨로 모두 읽음과 구분) */
+.noti-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin: 10px 0 0;
+}
+
+.noti-del-read {
+    padding: 6px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.noti-del-read:hover {
+    background-color: #fef2f2;
+}
+
+/* 목록 아래 페이지 번호 */
+.noti-paging {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 20px;
+}
+
+.noti-paging a {
+    min-width: 34px;
+    padding: 6px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 14px;
+    text-align: center;
+    color: #374151;
+}
+
+.noti-paging a:hover {
+    border-color: #16a34a;
+    color: #16a34a;
+}
+
+.noti-paging a.active {
+    background-color: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+}
+
+@media (max-width: 600px) {
+    .noti-item a {
+        flex-wrap: wrap;
+    }
+    .noti-date {
+        width: 100%;
+        padding-left: 76px;
+    }
+}
