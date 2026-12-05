@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 import javax.naming.Context;
 import javax.naming.InitialContext;
@@ -88,5 +89,228 @@ public class NotificationDAO {
 	public int insertNoti(NotificationDTO dto) {
 		return insertNoti(dto.getUserId(), dto.getNotiType(), dto.getMessage(), dto.getTargetUrl());
 	}// insertNoti
+
+	// 내 알림 전체 개수. 페이징 계산에 쓰기.
+	public int getNotiCount(int userId) {
+		return getNotiCount(userId, null);
+	}// getNotiCount
+
+	// 내 알림 중 종류(noti_type)별 개수. 종류가 비어 있으면 전체 개수.
+	public int getNotiCount(int userId, String notiType) {
+		String sql = "select count(*) as cnt from notifications where user_id = ?";
+		if(notiType != null && !notiType.equals("")) {
+			sql += " and noti_type = ?";
+		}
+		return getCount(sql, userId, notiType);
+	}// getNotiCount
+
+	// 내 안 읽은 알림 개수.
+	public int getUnreadCount(int userId) {
+		return getCount("select count(*) as cnt from notifications where user_id = ? and is_read = 0", userId, null);
+	}// getUnreadCount
+
+	// count 쿼리 공통. 1번 ? 에 user_id, 종류가 있으면 2번 ? 에 noti_type 넣기.
+	private int getCount(String sql, int userId, String notiType) {
+		int cnt = 0;
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, userId);
+			if(notiType != null && !notiType.equals("")) {
+				pstmt.setString(2, notiType);
+			}
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				cnt = rs.getInt("cnt");
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// getCount
+
+	// 내 알림 start ~ end 번째만 가져오기. 최신순. 종류가 비어 있으면 전체.
+	public ArrayList<NotificationDTO> getNotiList(int userId, String notiType, int start, int end) {
+		ArrayList<NotificationDTO> list = new ArrayList<NotificationDTO>();
+		boolean hasType = notiType != null && !notiType.equals("");
+		String sql = "select noti_id, user_id, noti_type, message, target_url, is_read, reg_date "
+				+ "from (select rownum as rank, noti_id, user_id, noti_type, message, target_url, is_read, reg_date "
+				+ "from (select noti_id, user_id, noti_type, message, target_url, is_read, reg_date "
+				+ "from notifications where user_id = ? "
+				+ (hasType ? "and noti_type = ? " : "")
+				+ "order by reg_date desc, noti_id desc)) "
+				+ "where rank between ? and ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			int idx = 1;
+			pstmt.setInt(idx++, userId);
+			if(hasType) {
+				pstmt.setString(idx++, notiType);
+			}
+			pstmt.setInt(idx++, start);
+			pstmt.setInt(idx, end);
+			rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+				NotificationDTO dto = new NotificationDTO();
+				dto.setNotiId(rs.getInt("noti_id"));
+				dto.setUserId(rs.getInt("user_id"));
+				dto.setNotiType(rs.getString("noti_type"));
+				dto.setMessage(rs.getString("message"));
+				dto.setTargetUrl(rs.getString("target_url"));
+				dto.setIsRead(rs.getInt("is_read"));
+				dto.setRegDate(rs.getTimestamp("reg_date"));
+				list.add(dto);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return list;
+	}// getNotiList
+
+	// 알림 1개 가져오기. user_id 도 같이 확인해서 남의 알림은 null.
+	public NotificationDTO getNoti(int notiId, int userId) {
+		NotificationDTO dto = null;
+		String sql = "select noti_id, user_id, noti_type, message, target_url, is_read, reg_date "
+				+ "from notifications where noti_id = ? and user_id = ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, notiId);
+			pstmt.setInt(2, userId);
+			rs = pstmt.executeQuery();
+
+			if(rs.next()) {
+				dto = new NotificationDTO();
+				dto.setNotiId(rs.getInt("noti_id"));
+				dto.setUserId(rs.getInt("user_id"));
+				dto.setNotiType(rs.getString("noti_type"));
+				dto.setMessage(rs.getString("message"));
+				dto.setTargetUrl(rs.getString("target_url"));
+				dto.setIsRead(rs.getInt("is_read"));
+				dto.setRegDate(rs.getTimestamp("reg_date"));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return dto;
+	}// getNoti
+
+	// 알림 1개 읽음 처리. 내 알림일 때만 바뀜. 바뀐 행 수 돌려주기.
+	public int readNoti(int notiId, int userId) {
+		int cnt = -1;
+		String sql = "update notifications set is_read = 1 where noti_id = ? and user_id = ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, notiId);
+			pstmt.setInt(2, userId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// readNoti
+
+	// 내 안 읽은 알림 모두 읽음 처리. 바뀐 행 수 돌려주기.
+	public int readAllNoti(int userId) {
+		int cnt = -1;
+		String sql = "update notifications set is_read = 1 where user_id = ? and is_read = 0";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, userId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// readAllNoti
+
+	// 알림 1개 삭제. 내 알림일 때만 지워짐. 지운 행 수 돌려주기.
+	public int deleteNoti(int notiId, int userId) {
+		int cnt = -1;
+		String sql = "delete from notifications where noti_id = ? and user_id = ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, notiId);
+			pstmt.setInt(2, userId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// deleteNoti
+
+	// 내 읽은 알림 모두 삭제. 안 읽은 알림은 남기기. 지운 행 수 돌려주기.
+	public int deleteReadNoti(int userId) {
+		int cnt = -1;
+		String sql = "delete from notifications where user_id = ? and is_read = 1";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, userId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// deleteReadNoti
 
 }

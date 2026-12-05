@@ -37,7 +37,7 @@
                     <a href="<%= ctx %>/user/signup.jsp" class="btn btn-primary">회원가입</a>
                 <% } else { %>
                     <!-- 로그인 상태 -->
-                    <a href="<%= ctx %>/admin/noti_list.jsp">알림</a>
+                    <a href="<%= ctx %>/admin/noti_list.jsp">알림<%@ include file="/admin/noti_badge.jsp" %></a>
                     <span class="welcome-msg">
                         <strong><%= nickname %></strong>님
                         <% if ("COACH".equals(role)) { %>
@@ -55,4 +55,4 @@
     </header>
 
     <!-- 각 페이지 본문 영역 시작 -->
-    <main class="main-container">
+    <main class="main-container">
