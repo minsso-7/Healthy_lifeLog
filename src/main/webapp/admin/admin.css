@@ -97,6 +97,55 @@
     color: #dc2626; /* 처리할 일이 남아 있으면 빨간색 */
 }
 
+/* 목록 위 검색줄 */
+.admin-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.admin-search .form-control {
+    width: auto; /* 공통 form-control 은 100% 라서 줄이기 */
+}
+
+.admin-count {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 8px;
+}
+
+/* 목록 아래 페이지 번호 */
+.admin-paging {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 20px;
+}
+
+.admin-paging a {
+    min-width: 34px;
+    padding: 6px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 14px;
+    text-align: center;
+    color: #374151;
+}
+
+.admin-paging a:hover {
+    border-color: #16a34a;
+    color: #16a34a;
+}
+
+.admin-paging a.active {
+    background-color: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+}
+
 /* 화면이 좁으면 사이드바를 위쪽 가로 메뉴로 */
 @media (max-width: 768px) {
     .admin-wrap {
