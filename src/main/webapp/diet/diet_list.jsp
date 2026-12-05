@@ -1,116 +1,221 @@
+<%@page import="diet.MealDTO"%>
+<%@page import="diet.MealDAO"%>
+<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="diet.FoodDTO"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="diet.FoodDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ include file="../top.jsp" %>
-<%	
-	request.setCharacterEncoding("UTF-8");
 
-	String foodName = request.getParameter("foodName");
-	
-	FoodDAO dao = FoodDAO.getInstance();
-	
-	ArrayList<FoodDTO> list;
-	
-	if(foodName == null || foodName.equals("")) {
-		list = dao.getFoodlist();
-	}else{
-		list = dao.searchFood(foodName);
-	}
-	FoodDTO selectFood = null;
-	
-	String foodId = request.getParameter("food_id");
+<%
+    request.setCharacterEncoding("UTF-8");
 
-	if(foodId != null) {
-	    selectFood = dao.getFood(Integer.parseInt(foodId));
-	}
+    String foodName = request.getParameter("foodName");
+
+    FoodDAO dao = FoodDAO.getInstance();
+    ArrayList<FoodDTO> list;
+
+    if(foodName == null || foodName.equals("")) {
+        list = dao.getFoodlist();
+    } else {
+        list = dao.searchFood(foodName);
+    }
+
+    FoodDTO selectFood = null;
+    String foodId = request.getParameter("food_id");
+
+    if(foodId != null) {
+        selectFood = dao.getFood(Integer.parseInt(foodId));
+    }
+
+    // 날짜별 식단 조회
+    String mealDate = request.getParameter("mealDate");
+
+    if(mealDate == null || mealDate.equals("")) {
+        mealDate = new SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date());
+    }
+
+    MealDAO mealDao = MealDAO.getInstance();
+    ArrayList<MealDTO> mealList = new ArrayList<MealDTO>();
+
+    if(userId != null) {
+        mealList = mealDao.getMeallist(userId, mealDate);
+    }
+    
+    MealDTO dailyNutrition = new MealDTO();
+    if(userId != null) {
+        dailyNutrition = mealDao.getDailyNutrition(userId, mealDate);
+    }
 %>
+
 <div class="card">
-	<h2 class="page-title">식단 기록</h2>
-	<h3>음식 목록</h3>
-	<form action="diet_list.jsp" method="get">
 
-    	<input type="text" name="foodName"
-      	  	placeholder="음식 이름을 입력하세요"
-        	value="<%= foodName == null ? "" : foodName %>">
+    <h2 class="page-title">식단 기록</h2>
 
-   		<input type="submit" value="검색">
+    <h3>음식 목록</h3>
 
-    	<a href="diet_list.jsp">전체 목록</a>
+    <form action="diet_list.jsp" method="get">
+        <input type="text" name="foodName"
+            placeholder="음식 이름을 입력하세요"
+            value="<%= foodName == null ? "" : foodName %>">
+        <input type="submit" value="검색">
+        <a href="diet_list.jsp">전체 목록</a>
+    </form>
 
-	</form>
-	<table class="common-table">
-		<tr>
-			<th>음식 이름</th>
-			<th>기준 제공량</th>
-			<th>칼로리</th>
-			<th>탄수화물</th>
-			<th>단백질</th>
-			<th>지방</th>
-		</tr>
-		<%
-			for(int i=0;i<list.size();i++){
-				FoodDTO dto = list.get(i);
-		%>
-		<tr>
-			<td>
-			 <a href="diet_insert.jsp?food_id=<%= dto.getFood_id() %>">
-			  <%= dto.getFood_name() %>
-			</a></td>
+    <table class="common-table">
+        <tr>
+            <th>음식 이름</th>
+            <th>기준 제공량</th>
+            <th>칼로리</th>
+            <th>탄수화물</th>
+            <th>단백질</th>
+            <th>지방</th>
+        </tr>
+
+        <%
+            for(int i=0; i<list.size(); i++) {
+                FoodDTO dto = list.get(i);
+        %>
+
+        <tr>
+            <td>
+                <a href="diet_insert.jsp?food_id=<%= dto.getFood_id() %>">
+                    <%= dto.getFood_name() %>
+                </a>
+            </td>
             <td><%= dto.getServing_size() %>g</td>
             <td><%= dto.getCalories() %>kcal</td>
             <td><%= dto.getCarbs() %>g</td>
             <td><%= dto.getProtein() %>g</td>
             <td><%= dto.getFat() %>g</td>
-		</tr>
-		<%
-			}
-		%>
-	</table>
-		<%
-        	if(list.size() == 0) {
-    	%>
-        	<p>등록된 음식이 없습니다.</p>
-    	<%
-       	 	}
-   		%>
-    <%
-    if(selectFood != null) {
-	%>
+        </tr>
 
-	<h3>선택한 음식 정보</h3>
-	
+        <%
+            }
+        %>
+    </table>
+
+    <%
+        if(list.size() == 0) {
+    %>
+        <p>등록된 음식이 없습니다.</p>
+    <%
+        }
+    %>
+
+    <%
+        if(selectFood != null) {
+    %>
+
+    <h3>선택한 음식 정보</h3>
+
+    <table class="common-table">
+        <tr>
+            <th>음식 이름</th>
+            <td><%= selectFood.getFood_name() %></td>
+        </tr>
+        <tr>
+            <th>기준 제공량</th>
+            <td><%= selectFood.getServing_size() %>g</td>
+        </tr>
+        <tr>
+            <th>칼로리</th>
+            <td><%= selectFood.getCalories() %>kcal</td>
+        </tr>
+        <tr>
+            <th>탄수화물</th>
+            <td><%= selectFood.getCarbs() %>g</td>
+        </tr>
+        <tr>
+            <th>단백질</th>
+            <td><%= selectFood.getProtein() %>g</td>
+        </tr>
+        <tr>
+            <th>지방</th>
+            <td><%= selectFood.getFat() %>g</td>
+        </tr>
+    </table>
+
+    <%
+        }
+    %>
+    <!-- 영양소 총합 -->
+	<h3>하루 영양소 총합</h3>
 	<table class="common-table">
-	    <tr>
-	        <th>음식 이름</th>
-	        <td><%= selectFood.getFood_name() %></td>
-	    </tr>
-	    <tr>
-	        <th>기준 제공량</th>
-	        <td><%= selectFood.getServing_size() %>g</td>
-	    </tr>
-	    <tr>
-	        <th>칼로리</th>
-	        <td><%= selectFood.getCalories() %>kcal</td>
-	    </tr>
-	    <tr>
-	        <th>탄수화물</th>
-	        <td><%= selectFood.getCarbs() %>g</td>
-	    </tr>
-	    <tr>
-	        <th>단백질</th>
-	        <td><%= selectFood.getProtein() %>g</td>
-	    </tr>
-	    <tr>
-	        <th>지방</th>
-	        <td><%= selectFood.getFat() %>g</td>
-	    </tr>
-	</table>
+    <tr>
+        <th>총칼로리</th>
+        <th>탄수화물</th>
+        <th>단백질</th>
+        <th>지방</th>
+    </tr>
+    <tr>
+        <td><%= String.format("%.1f", dailyNutrition.getCalories()) %> kcal</td>
+        <td><%= String.format("%.1f", dailyNutrition.getCarbs()) %> g</td>
+        <td><%= String.format("%.1f", dailyNutrition.getProtein()) %> g</td>
+        <td><%= String.format("%.1f", dailyNutrition.getFat()) %> g</td>
+    </tr>
+</table>
+    <!-- 날짜별 식단 기록 화면 -->
+    <h3>날짜별 식단 기록</h3>
+
+    <form action="diet_list.jsp" method="get">
+        <input type="date" name="mealDate" value="<%= mealDate %>">
+        <input type="submit" value="조회">
+    </form>
+
+    <table class="common-table">
+        <tr>
+            <th>식사 종류</th>
+            <th>음식 이름</th>
+            <th>칼로리</th>
+            <th>섭취 비율</th>
+            <th>관리</th>
+        </tr>
+
+        <%
+            for(int i=0; i<mealList.size(); i++) {
+                MealDTO meal = mealList.get(i);
+        %>
+
+        <tr>
+        	<td>
+            <%
+	        if(meal.getMeal_type().equals("BREAKFAST")) {
+	            out.print("아침");
+	        } else if(meal.getMeal_type().equals("LUNCH")) {
+	            out.print("점심");
+	        } else if(meal.getMeal_type().equals("DINNER")) {
+	            out.print("저녁");
+	        } else if(meal.getMeal_type().equals("SNACK")) {
+	            out.print("간식");
+	        }
+    		%></td>
+            <td><%= meal.getFood_name() %></td>
+            <td><%= meal.getCalories() %>kcal</td>
+            <td><%= meal.getIntake_ratio() %></td>
+            <td>
+			    <form action="<%= request.getContextPath() %>/diet/diet_delete.jsp" method="post">
+   					<input type="hidden" name="meal_log_id"
+        				value="<%= meal.getMeal_log_id() %>">
+    				<input type="submit" value="삭제">
+				</form>
+			</td>
+        </tr>
+
+        <%
+            }
+        %>
+    </table>
 	
-	<%
-	    }
-	%>
+    <%
+        if(mealList.size() == 0) {
+    %>
+        <p>해당 날짜에 등록된 식단이 없습니다.</p>
+    <%
+        }
+    %>
+
 </div>
 
 <%@ include file="../bottom.jsp" %>

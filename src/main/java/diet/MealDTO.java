@@ -9,7 +9,42 @@ public class MealDTO {
 	private double intake_ratio;
 	private String mea_img;
 	private String reg_date;
+	private String food_name;
+	private double calories;
+	private double carbs;
+	private double protein;
+	private double fat;
 	
+	public double getCarbs() {
+		return carbs;
+	}
+	public void setCarbs(double carbs) {
+		this.carbs = carbs;
+	}
+	public double getProtein() {
+		return protein;
+	}
+	public void setProtein(double protein) {
+		this.protein = protein;
+	}
+	public double getFat() {
+		return fat;
+	}
+	public void setFat(double fat) {
+		this.fat = fat;
+	}
+	public String getFood_name() {
+		return food_name;
+	}
+	public void setFood_name(String food_name) {
+		this.food_name = food_name;
+	}
+	public double getCalories() {
+		return calories;
+	}
+	public void setCalories(double calories) {
+		this.calories = calories;
+	}
 	public int getMeal_log_id() {
 		return meal_log_id;
 	}
