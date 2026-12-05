@@ -7,7 +7,7 @@ public class MealDTO {
 	private String meal_date;
 	private String meal_type;
 	private double intake_ratio;
-	private String mea_img;
+	private String meal_img;
 	private String reg_date;
 	private String food_name;
 	private double calories;
@@ -81,11 +81,11 @@ public class MealDTO {
 	public void setIntake_ratio(double intake_ratio) {
 		this.intake_ratio = intake_ratio;
 	}
-	public String getMea_img() {
-		return mea_img;
+	public String getMeal_img() {
+		return meal_img;
 	}
-	public void setMea_img(String mea_img) {
-		this.mea_img = mea_img;
+	public void setMeal_img(String meal_img) {
+		this.meal_img = meal_img;
 	}
 	public String getReg_date() {
 		return reg_date;
