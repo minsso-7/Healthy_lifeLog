@@ -56,7 +56,7 @@
     <p>음식 이름 : <%= dto.getFood_name() %></p>
     <p>칼로리 : <%= dto.getCalories() %>kcal</p>
 
-    <form action="diet_insert.jsp" method="post">
+    <form action="diet_insert.jsp" method="POST">
 
         <input type="hidden" name="food_id"
             value="<%= dto.getFood_id() %>">
@@ -101,7 +101,7 @@
 </div>
 
 <%
-    if(request.getMethod().equals("post")) {
+    if(request.getMethod().equals("POST")) {
 %>
 
     <% if(result) { %>

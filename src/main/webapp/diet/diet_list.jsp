@@ -19,7 +19,7 @@
 		list = dao.searchFood(foodName);
 	}
 	FoodDTO selectFood = null;
-
+	
 	String foodId = request.getParameter("food_id");
 
 	if(foodId != null) {
