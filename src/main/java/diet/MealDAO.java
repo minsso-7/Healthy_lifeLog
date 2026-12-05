@@ -41,8 +41,8 @@ public class MealDAO {
 	    int cnt = 0;
 
 	    String sql = "insert into meal_logs "
-	            + "(meal_log_id, user_id, food_id, meal_date, meal_type, intake_ratio) "
-	            + "values (meal_logs_seq.nextval, ?, ?, to_date(?, 'YYYY-MM-DD'), ?, ?)";
+	    	    + "(meal_log_id, user_id, food_id, meal_date, meal_type, intake_ratio, meal_img) "
+	    	    + "values (meal_logs_seq.nextval, ?, ?, to_date(?, 'YYYY-MM-DD'), ?, ?, ?)";
 
 	    try {
 	        pstmt = conn.prepareStatement(sql);
@@ -52,6 +52,7 @@ public class MealDAO {
 	        pstmt.setString(3, dto.getMeal_date());
 	        pstmt.setString(4, dto.getMeal_type());
 	        pstmt.setDouble(5, dto.getIntake_ratio());
+	        pstmt.setString(6, dto.getMeal_img());
 
 	        cnt = pstmt.executeUpdate();
 
@@ -124,7 +125,7 @@ public class MealDAO {
 		double totalProtein = 0;
 		double totalFat = 0;
 		
-		String sql = "f.calories,f.carbs,f.protein,f.fat,m.intake_ratio from meal_logs m "
+		String sql = "select f.calories,f.carbs,f.protein,f.fat,m.intake_ratio from meal_logs m "
 				+"join food_master f on m.food_id = f.food_id "
 				+"where m.user_id=? "
 				+ "and m.meal_date >= to_date(?, 'YYYY-MM-DD') "
