@@ -10,65 +10,68 @@ import javax.naming.InitialContext;
 import javax.sql.DataSource;
 
 public class usersDao {
-	Connection conn = null;
-	PreparedStatement pstmt = null;
-	ResultSet rs = null;
-	Context initContext;
-	
+
 	private static usersDao udao;
-	
+
 	public static usersDao getInstance() {
-		if(udao == null) {
+		if (udao == null) {
 			udao = new usersDao();
 		}
 		return udao;
 	}
-	
-	public usersDao(){
-		try {
-			initContext = new InitialContext(); //다형성 개념
-			Context envContext =(Context)initContext.lookup("java:comp/env");
-			DataSource ds = (DataSource)envContext.lookup("jdbc/OracleDB");
-			conn = ds.getConnection();
-		} catch (Exception e) {
-			
-		}
+
+	private usersDao() {
 	}
-	public int  insertUsers(usersDto udto) {
+
+	private Connection getConnection() throws Exception {
+		Context initContext = new InitialContext();
+		Context envContext = (Context) initContext.lookup("java:comp/env");
+		DataSource ds = (DataSource) envContext.lookup("jdbc/OracleDB");
+		return ds.getConnection();
+	}
+
+	// 1. 회원가입
+	public int insertUsers(usersDto udto) {
 		String sql = "insert into users(user_id,nickname,email,gender,birth_date,password) "
 				+ "values(users_seq.nextval,?,?,?,TO_DATE(?, 'YYYY-MM-DD'),?)";
 		int cnt = -1;
-		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
 		try {
+			conn = getConnection();
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, udto.getNickname());
 			pstmt.setString(2, udto.getEmail());
 			pstmt.setString(3, udto.getGender());
 			pstmt.setString(4, udto.getBirth_date());
 			pstmt.setString(5, udto.getPassword());
-			
+
 			cnt = pstmt.executeUpdate();
 		} catch (SQLException e) {
-			if (e.getErrorCode() == 1) { // ORA-00001 (이메일 또는 닉네임 중복)
+			if (e.getErrorCode() == 1) {
 				cnt = -2;
 			}
 			e.printStackTrace();
+		} catch (Exception e) {
+			e.printStackTrace();
 		} finally {
-			try {
-				if (pstmt != null)
-			pstmt.close();	
-			} catch (Exception e) {
-				e.printStackTrace();
-			} 
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
 		}
 		return cnt;
 	}
+
+	// 2. 로그인
 	public usersDto loginUser(String email, String password) {
 		String sql = "select user_id, email, nickname, role, status from users where email = ? and password = ?";
 		usersDto udto = null;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
 		try {
+			conn = getConnection();
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, email);
 			pstmt.setString(2, password);
@@ -83,24 +86,26 @@ public class usersDao {
 				udto.setRole(rs.getString("role"));
 				udto.setStatus(rs.getString("status"));
 			}
-		} catch (SQLException e) {
+		} catch (Exception e) {
 			e.printStackTrace();
 		} finally {
-			try {
-				if (rs != null) rs.close();
-				if (pstmt != null) pstmt.close();
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			try { if (rs != null) rs.close(); } catch (Exception e) {}
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
 		}
 		return udto;
 	}
+
+	// 3. 이메일 중복 체크
 	public boolean checkEmail(String email) {
 		String sql = "select count(*) from users where email = ?";
 		boolean isDuplicate = false;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
 		try {
+			conn = getConnection();
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, email);
 			rs = pstmt.executeQuery();
@@ -108,26 +113,26 @@ public class usersDao {
 			if (rs.next() && rs.getInt(1) > 0) {
 				isDuplicate = true;
 			}
-		} catch (SQLException e) {
+		} catch (Exception e) {
 			e.printStackTrace();
 		} finally {
-			try {
-				if (rs != null) rs.close();
-				if (pstmt != null) pstmt.close();
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			try { if (rs != null) rs.close(); } catch (Exception e) {}
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
 		}
 		return isDuplicate;
 	}
 
-	// 닉네임 중복 확인 (이미 존재하면 true, 사용 가능하면 false)
+	// 4. 닉네임 중복 체크
 	public boolean checkNickname(String nickname) {
 		String sql = "select count(*) from users where nickname = ?";
 		boolean isDuplicate = false;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
 		try {
+			conn = getConnection();
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, nickname);
 			rs = pstmt.executeQuery();
@@ -135,16 +140,208 @@ public class usersDao {
 			if (rs.next() && rs.getInt(1) > 0) {
 				isDuplicate = true;
 			}
-		} catch (SQLException e) {
+		} catch (Exception e) {
 			e.printStackTrace();
 		} finally {
-			try {
-				if (rs != null) rs.close();
-				if (pstmt != null) pstmt.close();
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			try { if (rs != null) rs.close(); } catch (Exception e) {}
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
 		}
 		return isDuplicate;
 	}
+
+	// 5. 아이디/비밀번호 찾기 (닉네임 + 생년월일 조회 - 기존 JSP 호출명 Brith 유지)
+	public usersDto getUserByNicknameBrith(String nickname, String birth_date) {
+		String sql = "SELECT user_id, email, nickname, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, password, role, status "
+				   + "FROM users WHERE nickname = ? AND birth_date = TO_DATE(?, 'YYYY-MM-DD')";
+		usersDto udto = null;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		try {
+			conn = getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, nickname);
+			pstmt.setString(2, birth_date);
+			rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				udto = new usersDto();
+				udto.setUser_id(rs.getInt("user_id"));
+				udto.setEmail(rs.getString("email"));
+				udto.setNickname(rs.getString("nickname"));
+				udto.setBirth_date(rs.getString("birth_date"));
+				udto.setPassword(rs.getString("password"));
+				udto.setRole(rs.getString("role"));
+				udto.setStatus(rs.getString("status"));
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			try { if (rs != null) rs.close(); } catch (Exception e) {}
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
+		}
+		return udto;
+	}
+
+	// 6. 마이페이지 전체 정보 조회
+	public usersDto getUserById(int userId) {
+		String sql = "SELECT user_id, nickname, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, "
+				   + "password, role, status, height, current_weight, target_weight, activity_level, "
+				   + "daily_kcal_goal, is_public, profile_img, role_req_status, license_info, "
+				   + "TO_CHAR(reg_date, 'YYYY-MM-DD') AS reg_date "
+				   + "FROM users WHERE user_id = ?";
+		usersDto udto = null;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		try {
+			conn = getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, userId);
+			rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				udto = new usersDto();
+				udto.setUser_id(rs.getInt("user_id"));
+				udto.setNickname(rs.getString("nickname"));
+				udto.setEmail(rs.getString("email"));
+				udto.setGender(rs.getString("gender"));
+				udto.setBirth_date(rs.getString("birth_date"));
+				udto.setPassword(rs.getString("password"));
+				udto.setRole(rs.getString("role"));
+				udto.setStatus(rs.getString("status"));
+				udto.setHeight(rs.getDouble("height"));
+				udto.setCurrent_weight(rs.getDouble("current_weight"));
+				udto.setTarget_weight(rs.getDouble("target_weight"));
+				udto.setActivity_level(rs.getDouble("activity_level"));
+				udto.setDaily_kcal_goal(rs.getInt("daily_kcal_goal"));
+				udto.setIs_public(rs.getInt("is_public"));
+				udto.setProfile_img(rs.getString("profile_img"));
+				udto.setRole_req_status(rs.getString("role_req_status"));
+				udto.setLicense_info(rs.getString("license_info"));
+				udto.setReg_date(rs.getString("reg_date"));
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			try { if (rs != null) rs.close(); } catch (Exception e) {}
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
+		}
+		return udto;
+	}
+
+	// 7. 회원 기본정보 + 신체정보 + 공개여부 + 프로필이미지 수정
+	public int updateUser(usersDto udto) {
+		int cnt = -1;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
+		String sql = "UPDATE users SET nickname = ?, gender = ?, birth_date = TO_DATE(?, 'YYYY-MM-DD'), "
+				   + "password = ?, height = ?, current_weight = ?, target_weight = ?, "
+				   + "activity_level = ?, daily_kcal_goal = ?, is_public = ?, profile_img = ? "
+				   + "WHERE user_id = ?";
+
+		try {
+			conn = getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, udto.getNickname());
+			pstmt.setString(2, udto.getGender());
+			pstmt.setString(3, udto.getBirth_date());
+			pstmt.setString(4, udto.getPassword());
+
+			if (udto.getHeight() > 0) pstmt.setDouble(5, udto.getHeight());
+			else pstmt.setNull(5, java.sql.Types.NUMERIC);
+
+			if (udto.getCurrent_weight() > 0) pstmt.setDouble(6, udto.getCurrent_weight());
+			else pstmt.setNull(6, java.sql.Types.NUMERIC);
+
+			if (udto.getTarget_weight() > 0) pstmt.setDouble(7, udto.getTarget_weight());
+			else pstmt.setNull(7, java.sql.Types.NUMERIC);
+
+			pstmt.setDouble(8, udto.getActivity_level());
+
+			if (udto.getDaily_kcal_goal() > 0) pstmt.setInt(9, udto.getDaily_kcal_goal());
+			else pstmt.setNull(9, java.sql.Types.INTEGER);
+
+			pstmt.setInt(10, udto.getIs_public());
+			pstmt.setString(11, udto.getProfile_img());
+			pstmt.setInt(12, udto.getUser_id());
+
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			if (e.getErrorCode() == 1) {
+				cnt = -2;
+			}
+			e.printStackTrace();
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
+		}
+		return cnt;
+	}
+
+	// 8. 회원 탈퇴 (deleteProc.jsp에서 호출하는 메서드명 deleteUser 유지)
+	public int deleteUser(int userId, String password) {
+		int cnt = -1;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		String sql = "UPDATE users SET status = 'WITHDRAWN' WHERE user_id = ? AND password = ?";
+
+		try {
+			conn = getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, userId);
+			pstmt.setString(2, password);
+
+			cnt = pstmt.executeUpdate();
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+			try { if (conn != null) conn.close(); } catch (Exception e) {}
+		}
+		return cnt;
+	}
+	// 아이디(닉네임) 찾기 (이메일 + 생년월일 조회 - findIdPro.jsp 호출명 Brith 유지)
+		public usersDto getUserByEmailBrith(String email, String birth_date) {
+			String sql = "SELECT user_id, email, nickname, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, password, role, status "
+					   + "FROM users WHERE email = ? AND birth_date = TO_DATE(?, 'YYYY-MM-DD')";
+			usersDto udto = null;
+			Connection conn = null;
+			PreparedStatement pstmt = null;
+			ResultSet rs = null;
+
+			try {
+				conn = getConnection();
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setString(1, email);
+				pstmt.setString(2, birth_date);
+				rs = pstmt.executeQuery();
+
+				if (rs.next()) {
+					udto = new usersDto();
+					udto.setUser_id(rs.getInt("user_id"));
+					udto.setEmail(rs.getString("email"));
+					udto.setNickname(rs.getString("nickname"));
+					udto.setBirth_date(rs.getString("birth_date"));
+					udto.setPassword(rs.getString("password"));
+					udto.setRole(rs.getString("role"));
+					udto.setStatus(rs.getString("status"));
+				}
+			} catch (Exception e) {
+				e.printStackTrace();
+			} finally {
+				try { if (rs != null) rs.close(); } catch (Exception e) {}
+				try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+				try { if (conn != null) conn.close(); } catch (Exception e) {}
+			}
+			return udto;
+		}
 }
