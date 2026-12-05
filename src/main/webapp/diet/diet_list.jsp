@@ -55,7 +55,7 @@
 		%>
 		<tr>
 			<td>
-			 <a href="diet_list.jsp?food_id=<%= dto.getFood_id() %>">
+			 <a href="diet_insert.jsp?food_id=<%= dto.getFood_id() %>">
 			  <%= dto.getFood_name() %>
 			</a></td>
             <td><%= dto.getServing_size() %>g</td>
