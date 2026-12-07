@@ -2,6 +2,7 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="admin.NotificationDTO"%>
+<%@page import="admin.ReminderDAO"%>
 <%@page import="admin.NotificationDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%--
@@ -72,6 +73,9 @@
 		type = "";
 	}
 
+	// 목록 세기 전에 리마인더 먼저 확인. 방금 생긴 리마인더도 목록에 바로 보이게.
+	ReminderDAO.getInstance().checkOncePerDay(notiLoginId.intValue(), session);
+
 	NotificationDAO ndao = NotificationDAO.getInstance();
 	int totalCount = ndao.getNotiCount(notiLoginId);     // 전체 알림 개수.
 	int count = ndao.getNotiCount(notiLoginId, type);    // 지금 고른 종류의 알림 개수. 페이징 기준.
@@ -96,6 +100,7 @@
 	<div class="noti-head">
 		<h2 class="page-title">알림</h2>
 		<span class="noti-unread">안 읽은 알림 <strong><%= unread %></strong>개</span>
+		<a href="noti_setting.jsp" class="noti-setting-link">⚙ 리마인더 설정</a>
 	</div>
 
 	<%-- 왼쪽 종류 탭, 오른쪽 모두 읽음 버튼 한 줄 --%>

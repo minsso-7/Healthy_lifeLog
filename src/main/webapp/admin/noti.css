@@ -28,6 +28,55 @@
     color: #16a34a;
 }
 
+.noti-setting-link {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.noti-setting-link:hover {
+    color: #16a34a;
+}
+
+/* 리마인더 설정 화면 */
+.remind-box {
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.remind-box p {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 16px;
+    line-height: 1.6;
+}
+
+.remind-now {
+    font-size: 15px;
+    margin-bottom: 16px;
+}
+
+.remind-now strong {
+    color: #16a34a;
+}
+
+.remind-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.remind-form .form-control {
+    width: auto;
+}
+
+.remind-back {
+    display: inline-block;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #6b7280;
+}
+
 /* 종류별 필터 탭 + 모두 읽음 버튼 한 줄 */
 .noti-bar {
     display: flex;
