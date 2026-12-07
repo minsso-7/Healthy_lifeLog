@@ -195,6 +195,19 @@
 	}
 </style>
 
+
+<%@ page import="java.util.ArrayList" %>
+<%@ page import="board.PostDto" %>
+<%@ page import="board.PostDao" %>
+<%
+	if (nickname == null || nickname.trim().isEmpty()) {
+		nickname = "게스트";
+	}
+
+	// PostDao 메서드명에 맞춰 목록 조회 (임시로 빈 리스트라도 선언해 두어야 컴파일 에러가 안 납니다)
+	ArrayList<PostDto> lists = new ArrayList<PostDto>();
+%>
+
 <table class="board_layout">
 	<tr>
 		<!-- 왼쪽 영역 -->
@@ -217,9 +230,18 @@
 							<tr>
 								<th width="200" align="left">글 목록</th>
 							</tr>
+							
+							<!-- 반복문 추가 -->
+							<%
+							for(PostDto bean : lists) {
+							%>
+							
 							<tr>
-								<td><a href="">첫 번째 글 제목</a></td>
+								<td><a onclick=""><%=bean.getSubject() %>></a></td>
 							</tr>
+							
+							<% } %>
+							
 						</table>
 					</td>
 				</tr>
@@ -237,19 +259,19 @@
 			<table class="whiteBox">
 				<tr>
 					<td class="feed_cell">
-						<img src="" alt="작성자 프로필">
-						<b>오운완/식단</b>
+						<img src="">
+						<b><%= nickname%></b>
 					</td>
 				</tr>
 				<tr>
-					<td class="feed_cell">이미지</td>
+					<td class="feed_cell">
+						<img src="<%= request.getContextPath() %>" width="100" height="70">
+					</td>
 				</tr>
 				<tr>
 					<td class="feed_cell"><b>오운완/식단</b></td>
 				</tr>
-				<tr>
-					<td class="feed_cell">테스트용</td>
-				</tr>
+				
 				<tr>
 					<td class="feed_cell">
 						<input type="button" value="♥️">
@@ -265,12 +287,24 @@
 		</td>
 
 		<!-- 오른쪽 영역 -->
-		<form method="post" action="post_pro.jsp">
+		<form method="post" action="post_list_pro.jsp">
 		<td class="board_right">
 			<table class="whiteBox">
 				<tr>
-					<th class="editor_title_cell">글쓰기 에디터</th>
+					<th class="editor_title_cell">
+						<div style="display: flex; align-items: center; justify-content: space-between;">
+							<span>글쓰기 에디터</span>
+							<select name="category" id="writeCategory" class="editor_category_select">
+								<option value="FREE">FREE</option>
+								<option value="CERT">CERT</option>
+								<option value="MAGAZINE">MAGAZINE</option>
+								<option value="MAGAZINE">Q&A</option>
+							</select>
+						</div>
+					</th>
 				</tr>
+				
+				
 				<tr>
 					<td class="editor_body_wrap_cell">
 						<table class="editor_inner_table">
@@ -282,11 +316,22 @@
 									<span class="editor_tool">🔗</span>
 									<span class="editor_tool">≡</span>
 									<span class="editor_tool">▤</span>
+									<div style="text-align: right; margin-top: 6px;">
+										<input type="file" name="uploadFile">
+									</div>
 								</td>
 							</tr>
+							
+							<tr>
+								<td>
+								<input type="text" name="subject" placeholder="제목을 입력하세요" style="width: 100%; padding: 8px 10px; 
+									margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box;">
+								</td>
+							</tr>
+							
 							<tr>
 								<td class="editor_area_cell">
-									<textarea class="editor_textarea" name="write"></textarea>
+									<textarea class="editor_textarea" name="content"></textarea>
 								</td>
 							</tr>
 							<tr>
