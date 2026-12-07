@@ -72,50 +72,65 @@ public class MealDAO {
 	}
 	//날짜별 식단 기록 조회
 	public ArrayList<MealDTO> getMeallist(int user_id, String meal_date){
-		ArrayList<MealDTO> list = new ArrayList<MealDTO>();
-		String sql = "select m.meal_log_id, m.user_id, m.food_id, "
-	            + "f.food_name, f.calories, "
-	            + "m.meal_date, m.meal_type, m.intake_ratio "
-	            + "from meal_logs m "
-	            + "join food_master f on m.food_id = f.food_id "
-	            + "where m.user_id = ? "
-	            + "and m.meal_date >= to_date(?, 'YYYY-MM-DD') "
-	            + "and m.meal_date < to_date(?, 'YYYY-MM-DD') + 1 "
-	            + "order by m.meal_type";
-		try {
-			pstmt = conn.prepareStatement(sql);
-			pstmt.setInt(1, user_id);
-			pstmt.setString(2, meal_date);
-			pstmt.setString(3, meal_date);
-			
-			rs = pstmt.executeQuery();
-			
-			while(rs.next()) {
-				MealDTO dto = new MealDTO();
-				dto.setMeal_log_id(rs.getInt("meal_log_id"));
-		        dto.setUser_id(rs.getInt("user_id"));
-		        dto.setFood_id(rs.getInt("food_id"));
-		        dto.setMeal_date(meal_date);
-		        dto.setMeal_type(rs.getString("meal_type"));
-		        dto.setIntake_ratio(rs.getDouble("intake_ratio"));
-		        dto.setFood_name(rs.getString("food_name"));
-		        dto.setCalories(rs.getDouble("calories"));
-
-		        list.add(dto);
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
+	
+	    ArrayList<MealDTO> list = new ArrayList<MealDTO>();
+	
+	    String sql = "select m.meal_log_id, m.user_id, m.food_id, "
+	               + "f.food_name, f.calories, "
+	               + "m.meal_date, m.meal_type, m.intake_ratio, m.meal_img "
+	               + "from meal_logs m "
+	               + "join food_master f on m.food_id = f.food_id "
+	               + "where m.user_id = ? "
+	               + "and m.meal_date >= to_date(?, 'YYYY-MM-DD') "
+	               + "and m.meal_date < to_date(?, 'YYYY-MM-DD') + 1 "
+	               + "order by m.meal_type";
+	
+	    try {
+	
+	        pstmt = conn.prepareStatement(sql);
+	
+	        pstmt.setInt(1, user_id);
+	        pstmt.setString(2, meal_date);
+	        pstmt.setString(3, meal_date);
+	
+	        rs = pstmt.executeQuery();
+	
+	        while(rs.next()) {
+	
+	            MealDTO dto = new MealDTO();
+	
+	            dto.setMeal_log_id(rs.getInt("meal_log_id"));
+	            dto.setUser_id(rs.getInt("user_id"));
+	            dto.setFood_id(rs.getInt("food_id"));
+	            dto.setMeal_date(meal_date);
+	            dto.setMeal_type(rs.getString("meal_type"));
+	            dto.setIntake_ratio(rs.getDouble("intake_ratio"));
+	            dto.setFood_name(rs.getString("food_name"));
+	            dto.setCalories(rs.getDouble("calories"));
+	
+	            // 식단 사진 경로 저장
+	            dto.setMeal_img(rs.getString("meal_img"));
+	
+	            list.add(dto);
+	        }
+	
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	
+	    } finally {
+	
 	        try {
 	            if(rs != null) rs.close();
 	            if(pstmt != null) pstmt.close();
+	
 	        } catch(Exception e) {
 	            e.printStackTrace();
 	        }
 	    }
-
+	
 	    return list;
 	}
+
 	// 하루 영양소 총합 조회(food_master 값 x intake_ratio계산)
 	public MealDTO getDailyNutrition(int user_id, String meal_date) {
 		MealDTO dto = new MealDTO();
