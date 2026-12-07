@@ -1,3 +1,4 @@
+
 <%@page import="diet.MealDTO"%>
 <%@page import="diet.MealDAO"%>
 <%@page import="java.text.SimpleDateFormat"%>
@@ -37,13 +38,15 @@
     }
 
     MealDAO mealDao = MealDAO.getInstance();
+
     ArrayList<MealDTO> mealList = new ArrayList<MealDTO>();
 
     if(userId != null) {
         mealList = mealDao.getMeallist(userId, mealDate);
     }
-    
+
     MealDTO dailyNutrition = new MealDTO();
+
     if(userId != null) {
         dailyNutrition = mealDao.getDailyNutrition(userId, mealDate);
     }
@@ -140,22 +143,25 @@
     <%
         }
     %>
+
     <!-- 영양소 총합 -->
-	<h3>하루 영양소 총합</h3>
-	<table class="common-table">
-    <tr>
-        <th>총칼로리</th>
-        <th>탄수화물</th>
-        <th>단백질</th>
-        <th>지방</th>
-    </tr>
-    <tr>
-        <td><%= String.format("%.1f", dailyNutrition.getCalories()) %> kcal</td>
-        <td><%= String.format("%.1f", dailyNutrition.getCarbs()) %> g</td>
-        <td><%= String.format("%.1f", dailyNutrition.getProtein()) %> g</td>
-        <td><%= String.format("%.1f", dailyNutrition.getFat()) %> g</td>
-    </tr>
-</table>
+    <h3>하루 영양소 총합</h3>
+
+    <table class="common-table">
+        <tr>
+            <th>총칼로리</th>
+            <th>탄수화물</th>
+            <th>단백질</th>
+            <th>지방</th>
+        </tr>
+        <tr>
+            <td><%= String.format("%.1f", dailyNutrition.getCalories()) %> kcal</td>
+            <td><%= String.format("%.1f", dailyNutrition.getCarbs()) %> g</td>
+            <td><%= String.format("%.1f", dailyNutrition.getProtein()) %> g</td>
+            <td><%= String.format("%.1f", dailyNutrition.getFat()) %> g</td>
+        </tr>
+    </table>
+
     <!-- 날짜별 식단 기록 화면 -->
     <h3>날짜별 식단 기록</h3>
 
@@ -166,6 +172,7 @@
 
     <table class="common-table">
         <tr>
+            <th>사진</th>
             <th>식사 종류</th>
             <th>음식 이름</th>
             <th>칼로리</th>
@@ -179,35 +186,59 @@
         %>
 
         <tr>
-        	<td>
-            <%
-	        if(meal.getMeal_type().equals("BREAKFAST")) {
-	            out.print("아침");
-	        } else if(meal.getMeal_type().equals("LUNCH")) {
-	            out.print("점심");
-	        } else if(meal.getMeal_type().equals("DINNER")) {
-	            out.print("저녁");
-	        } else if(meal.getMeal_type().equals("SNACK")) {
-	            out.print("간식");
-	        }
-    		%></td>
+            <!-- 식단 사진 -->
+            <td>
+                <%
+                    if(meal.getMeal_img() != null
+                        && !meal.getMeal_img().equals("")) {
+                %>
+                    <img src="<%= ctx %>/<%= meal.getMeal_img() %>"
+                         width="100"
+                         height="100"
+                         style="object-fit: cover;">
+                <%
+                    } else {
+                %>
+                    사진 없음
+                <%
+                    }
+                %>
+            </td>
+
+            <!-- 식사 종류 -->
+            <td>
+                <%
+                    if(meal.getMeal_type().equals("BREAKFAST")) {
+                        out.print("아침");
+                    } else if(meal.getMeal_type().equals("LUNCH")) {
+                        out.print("점심");
+                    } else if(meal.getMeal_type().equals("DINNER")) {
+                        out.print("저녁");
+                    } else if(meal.getMeal_type().equals("SNACK")) {
+                        out.print("간식");
+                    }
+                %>
+            </td>
+
             <td><%= meal.getFood_name() %></td>
             <td><%= meal.getCalories() %>kcal</td>
             <td><%= meal.getIntake_ratio() %></td>
+
             <td>
-			    <form action="<%= request.getContextPath() %>/diet/diet_delete.jsp" method="post">
-   					<input type="hidden" name="meal_log_id"
-        				value="<%= meal.getMeal_log_id() %>">
-    				<input type="submit" value="삭제">
-				</form>
-			</td>
+                <form action="<%= ctx %>/diet/diet_delete.jsp"
+                      method="post">
+                    <input type="hidden" name="meal_log_id"
+                        value="<%= meal.getMeal_log_id() %>">
+                    <input type="submit" value="삭제">
+                </form>
+            </td>
         </tr>
 
         <%
             }
         %>
     </table>
-	
+
     <%
         if(mealList.size() == 0) {
     %>
