@@ -73,6 +73,8 @@ create table users (
                                                       -- 코치 승급 신청 상태. NONE=신청 안 함, WAIT=승인 대기,
                                                       --   APPROVED=승인(이때 role 도 COACH 로 변경), REJECTED=반려
     license_info     varchar2(300),                   -- 코치 신청 시 적는 자격증 이름·번호. 관리자가 보고 승인
+    remind_time      varchar2(5),                     -- 기록 리마인더 시간. 예) '21:00'. null 이면 리마인더 꺼짐
+                                                      --   이 시간이 지나도 그날 건강·식단·운동 기록이 없으면 REMIND 알림
     reg_date         date default sysdate not null    -- 가입일. 관리자 대시보드 "신규 가입자" 통계에 사용
 );
 

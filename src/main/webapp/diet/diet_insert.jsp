@@ -29,9 +29,13 @@
         meal.setFood_id(Integer.parseInt(request.getParameter("food_id")));
         meal.setMeal_date(request.getParameter("meal_date"));
         meal.setMeal_type(request.getParameter("meal_type"));
+
         meal.setIntake_ratio(
             Double.parseDouble(request.getParameter("intake_ratio"))
         );
+
+        // 업로드한 사진 경로 저장
+        meal.setMeal_img((String)session.getAttribute("meal_img"));
 
         MealDAO mealDao = MealDAO.getInstance();
 
@@ -39,6 +43,7 @@
 
         if(cnt > 0) {
             result = true;
+            session.removeAttribute("meal_img");
         }
     }
 %>
@@ -56,12 +61,52 @@
     <p>음식 이름 : <%= dto.getFood_name() %></p>
     <p>칼로리 : <%= dto.getCalories() %>kcal</p>
 
+    <hr>
+
+    <!-- 1. 사진 업로드 폼 -->
+    <h3>식단 사진 업로드</h3>
+
+    <form action="<%= ctx %>/diet/diet_photo.jsp"
+          method="post"
+          enctype="multipart/form-data">
+
+        <input type="hidden" name="food_id"
+               value="<%= dto.getFood_id() %>">
+
+        <p>
+            사진 선택 :
+            <input type="file" name="mealPhoto"
+                   accept="image/*" required>
+        </p>
+
+        <input type="submit" value="사진 업로드">
+
+    </form>
+
+    <br>
+    <hr>
+    <br>
+
+    <!-- 업로드된 사진 경로 확인 -->
+    <%
+        String mealImg = (String)session.getAttribute("meal_img");
+
+        if(mealImg != null) {
+    %>
+        <p>사진 업로드 완료!</p>
+        <img src="<%= ctx %>/<%= mealImg %>"
+             width="200">
+    <%
+        }
+    %>
+
+    <!-- 2. 식단 정보 입력 폼 -->
+    <h3>식단 정보 입력</h3>
+
     <form action="diet_insert.jsp" method="POST">
 
         <input type="hidden" name="food_id"
-            value="<%= dto.getFood_id() %>">
-
-        <h3>식단 정보 입력</h3>
+               value="<%= dto.getFood_id() %>">
 
         <p>
             식단 날짜 :
@@ -81,7 +126,7 @@
         <p>
             섭취 배율 :
             <input type="number" name="intake_ratio"
-                value="1.0" min="0.1" step="0.1" required>
+                   value="1.0" min="0.1" step="0.1" required>
         </p>
 
         <input type="submit" value="식단 기록하기">
@@ -92,7 +137,7 @@
         } else {
     %>
 
-    <p>선택한 음식 정보가 없습니다.</p>
+        <p>선택한 음식 정보가 없습니다.</p>
 
     <%
         }
@@ -105,15 +150,19 @@
 %>
 
     <% if(result) { %>
+
         <script>
             alert("식단 기록 성공!");
             location.href = "diet_list.jsp";
         </script>
+
     <% } else { %>
+
         <script>
             alert("식단 기록 실패!");
             history.back();
         </script>
+
     <% } %>
 
 <%
@@ -121,3 +170,4 @@
 %>
 
 <%@ include file="../bottom.jsp" %>
+```
