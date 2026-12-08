@@ -146,6 +146,103 @@
     color: #ffffff;
 }
 
+/* 회원 상태 배지 (member_list.jsp) */
+.status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background-color: #f0fdf4;
+    color: #166534; /* 정상 */
+}
+
+.status-badge.status-BANNED {
+    background-color: #fef2f2;
+    color: #dc2626; /* 정지 */
+}
+
+.status-badge.status-INACTIVE,
+.status-badge.status-WITHDRAWN {
+    background-color: #f3f4f6;
+    color: #6b7280; /* 휴면, 탈퇴 */
+}
+
+/* 목록 안 작은 버튼 (정지, 승인, 반려) */
+.admin-inline-form {
+    display: inline-block;
+    margin: 0 2px;
+}
+
+.admin-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-btn-ok {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+
+.admin-btn-ok:hover {
+    background-color: #15803d;
+}
+
+.admin-btn-danger {
+    background-color: #ffffff;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
+.admin-btn-danger:hover {
+    background-color: #fef2f2;
+}
+
+.admin-btn-gray {
+    background-color: #ffffff;
+    border-color: #d1d5db;
+    color: #4b5563;
+}
+
+.admin-btn-gray:hover {
+    background-color: #f3f4f6;
+}
+
+/* 코치 승인 대기 / 승인됨 / 반려됨 탭 */
+.admin-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-tabs a {
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #6b7280;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.admin-tabs a:hover {
+    color: #16a34a;
+}
+
+.admin-tabs a.active {
+    color: #166534;
+    border-bottom-color: #16a34a;
+}
+
+/* 자격증처럼 긴 글은 왼쪽 정렬 */
+.common-table td.admin-td-left {
+    text-align: left;
+}
+
 /* 화면이 좁으면 사이드바를 위쪽 가로 메뉴로 */
 @media (max-width: 768px) {
     .admin-wrap {
