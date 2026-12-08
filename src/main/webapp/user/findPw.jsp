@@ -174,7 +174,7 @@ body {
 		<form method="post" action="findPwPro.jsp">
 			<div class="form-group">
 				<label class="form-label">닉네임</label>
-				<input type="text" name="nickname" class="form-input" placeholder="닉네임을 입력해주세요.">
+				<input type="text" name="nickname" class="form-input" placeholder="닉네임(아이디)을 입력해주세요.">
 			</div>
 
 			<div class="form-group">

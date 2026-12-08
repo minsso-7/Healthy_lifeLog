@@ -63,8 +63,8 @@ public class usersDao {
 	}
 
 	// 2. 로그인
-	public usersDto loginUser(String email, String password) {
-		String sql = "select user_id, email, nickname, role, status from users where email = ? and password = ?";
+	public usersDto loginUser(String nickname, String password) {
+		String sql = "select user_id, email, nickname, role, status from users where nickname = ? and password = ?";
 		usersDto udto = null;
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -73,7 +73,7 @@ public class usersDao {
 		try {
 			conn = getConnection();
 			pstmt = conn.prepareStatement(sql);
-			pstmt.setString(1, email);
+			pstmt.setString(1, nickname);
 			pstmt.setString(2, password);
 
 			rs = pstmt.executeQuery();
@@ -152,8 +152,8 @@ public class usersDao {
 
 	// 5. 아이디/비밀번호 찾기 (닉네임 + 생년월일 조회 - 기존 JSP 호출명 Brith 유지)
 	public usersDto getUserByNicknameBrith(String nickname, String birth_date) {
-		String sql = "SELECT user_id, email, nickname, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, password, role, status "
-				   + "FROM users WHERE nickname = ? AND birth_date = TO_DATE(?, 'YYYY-MM-DD')";
+		String sql = "select user_id, email, nickname, to_char(birth_date, 'YYYY-MM-DD') as birth_date, password, role, status "
+				   + "from users where nickname = ? and birth_date = to_date(?, 'YYYY-MM-DD')";
 		usersDto udto = null;
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -188,11 +188,11 @@ public class usersDao {
 
 	// 6. 마이페이지 전체 정보 조회
 	public usersDto getUserById(int userId) {
-		String sql = "SELECT user_id, nickname, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, "
+		String sql = "select user_id, nickname, email, gender, to_char(birth_date, 'YYYY-MM-DD') as birth_date, "
 				   + "password, role, status, height, current_weight, target_weight, activity_level, "
 				   + "daily_kcal_goal, is_public, profile_img, role_req_status, license_info, "
-				   + "TO_CHAR(reg_date, 'YYYY-MM-DD') AS reg_date "
-				   + "FROM users WHERE user_id = ?";
+				   + "to_char(reg_date, 'YYYY-MM-DD') as reg_date "
+				   + "from users where user_id = ?";
 		usersDto udto = null;
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -241,10 +241,10 @@ public class usersDao {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 
-		String sql = "UPDATE users SET nickname = ?, gender = ?, birth_date = TO_DATE(?, 'YYYY-MM-DD'), "
+		String sql = "update users set nickname = ?, gender = ?, birth_date = to_date(?, 'YYYY-MM-DD'), "
 				   + "password = ?, height = ?, current_weight = ?, target_weight = ?, "
 				   + "activity_level = ?, daily_kcal_goal = ?, is_public = ?, profile_img = ? "
-				   + "WHERE user_id = ?";
+				   + "where user_id = ?";
 
 		try {
 			conn = getConnection();
@@ -292,7 +292,7 @@ public class usersDao {
 		int cnt = -1;
 		Connection conn = null;
 		PreparedStatement pstmt = null;
-		String sql = "UPDATE users SET status = 'WITHDRAWN' WHERE user_id = ? AND password = ?";
+		String sql = "update users set status = 'WITHDRAWN' where user_id = ? and password = ?";
 
 		try {
 			conn = getConnection();
@@ -311,8 +311,8 @@ public class usersDao {
 	}
 	// 아이디(닉네임) 찾기 (이메일 + 생년월일 조회 - findIdPro.jsp 호출명 Brith 유지)
 		public usersDto getUserByEmailBrith(String email, String birth_date) {
-			String sql = "SELECT user_id, email, nickname, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, password, role, status "
-					   + "FROM users WHERE email = ? AND birth_date = TO_DATE(?, 'YYYY-MM-DD')";
+			String sql = "select user_id, email, nickname, to_char(birth_date, 'YYYY-MM-DD') as birth_date, password, role, status "
+					   + "from users where email = ? and birth_date = to_date(?, 'YYYY-MM-DD')";
 			usersDto udto = null;
 			Connection conn = null;
 			PreparedStatement pstmt = null;
@@ -343,5 +343,28 @@ public class usersDao {
 				try { if (conn != null) conn.close(); } catch (Exception e) {}
 			}
 			return udto;
+		}
+		// 10. 코치 승급 신청 (자격증/경력 정보 등록 및 승인 대기 상태 변경)
+		public int applyCoach(String nickname, String license_info) {
+			int cnt = -1;
+			Connection conn = null;
+			PreparedStatement pstmt = null;
+			String sql = "update users set role_req_status = 'WAIT', license_info = ? "
+					   + "where nickname = ? and role_req_status in ('NONE', 'REJECTED')";
+
+			try {
+				conn = getConnection();
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setString(1, license_info);
+				pstmt.setString(2, nickname);
+
+				cnt = pstmt.executeUpdate();
+			} catch (Exception e) {
+				e.printStackTrace();
+			} finally {
+				try { if (pstmt != null) pstmt.close(); } catch (Exception e) {}
+				try { if (conn != null) conn.close(); } catch (Exception e) {}
+			}
+			return cnt;
 		}
 }
