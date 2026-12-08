@@ -5,17 +5,17 @@
 <%
 	request.setCharacterEncoding("UTF-8");
 
-	String email = request.getParameter("email");
+	String nickname = request.getParameter("nickname");
 	String password = request.getParameter("password");
 
 	// 주소창 직접 접근 방어
-	if (email == null || password == null) {
+	if (nickname == null || password == null) {
 		response.sendRedirect("login.jsp");
 		return;
 	}
 
 	usersDao udao = usersDao.getInstance();
-	usersDto udto = udao.loginUser(email, password);
+	usersDto udto = udao.loginUser(nickname, password);
 
 	if (udto != null) {
 		if (!"ACTIVE".equals(udto.getStatus())) {

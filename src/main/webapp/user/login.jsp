@@ -16,13 +16,13 @@
 			Healthy_lifeLog
 		</span>
 		<h2 style="margin: 0; font-size: 24px; color: #111827;">로그인</h2>
-		<p style="margin: 8px 0 0; font-size: 14px; color: #6b7280;">이메일과 비밀번호를 입력해 주세요.</p>
+		<p style="margin: 8px 0 0; font-size: 14px; color: #6b7280;">아이디와 비밀번호를 입력해 주세요.</p>
 	</div>
 
 	<form action="loginProc.jsp" method="post">
 		<div style="margin-bottom: 16px;">
-			<label for="email" style="display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: #374151;">이메일</label>
-			<input type="email" id="email" name="email" placeholder="example@email.com" required
+			<label for="text" style="display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: #374151;">아이디<label>
+			<input type="text" id="nickname" name="nickname" placeholder="아이디 입력" required
 				style="width: 100%; padding: 11px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
 		</div>
 
@@ -40,6 +40,11 @@
 	<div style="margin-top: 20px; text-align: center; font-size: 14px; color: #6b7280;">
 		아직 회원이 아니신가요?
 		<a href="signup.jsp" style="color: #16a34a; font-weight: 600; text-decoration: none; margin-left: 4px;">회원가입</a>
+	</div>
+	<div align="center">
+		<a href="findId.jsp" style="color: black; font-weight: 600; text-decoration: none; margin-left: 4px;">아이디 찾기</a>
+		<a href="findPw.jsp" style="color: black; font-weight: 600; text-decoration: none; margin-left: 4px;">비밀번호 찾기</a>
+		
 	</div>
 </div>
 
