@@ -265,6 +265,16 @@
 													<%=subject %>
 												</a>
 											</td>
+											
+											<!-- 수정 삭제 부분 -->
+											<td style="text-align: right; white-space: nowrap;">
+												<input type="button" value="수정" onclick="location.href='<%= request.getContextPath() %>/board/post_updateForm.jsp?post_id=<%= postId %>&category=<%= category %>'" 
+												style="border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+												
+												<input type="button" value="삭제" onclick="location.href='<%= request.getContextPath() %>/board/post_delete.jsp?post_id=<%= postId %>&category=<%= category %>'" 
+												style="border: none; color: #b91c1c; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+											</td>
+											
 										</tr>
 										<%
 												} // for 종료
@@ -287,23 +297,63 @@
 				</tr>
 			</table>
 
+			<%
+				PostDto detail = null;
+				String postIdParam = request.getParameter("post_id");
+			
+				if (postIdParam != null && !postIdParam.trim().isEmpty()) {
+					try {
+						int selectedId = Integer.parseInt(postIdParam.trim());
+						detail = pdao.getPost(selectedId);
+					} catch (NumberFormatException e) {
+						detail = null;
+					}
+				}
+			
+				// post_id가 없을 때 목록 첫 번째 글을 기본 표시하고 싶다면:
+				if (detail == null && clists != null && !clists.isEmpty()) {
+					detail = pdao.getPost(clists.get(0).getPost_id());
+				}
+			
+				//String nickname = (detail != null && detail.getNickname() != null) ? detail.getNickname() : "";
+				String subject  = (detail != null && detail.getSubject() != null)  ? detail.getSubject()  : "";
+				String content  = (detail != null && detail.getContent() != null)  ? detail.getContent()  : "";
+				String filePath = (detail != null && detail.getFile_path() != null)? detail.getFile_path(): "";
+				String imgName  = (detail != null && detail.getFile_path() != null)? detail.getFile_path().trim(): "";
+			
+			%>
+			
+			
 			<table class="whiteBox">
 				<tr>
 					<td class="feed_cell">
-						<img src="">
-						<b><%= nickname%></b>
+						<img src="" alt="">
+						<b><%= nickname %></b>
 					</td>
 				</tr>
-				  
+			
+			
+				<% if (!imgName.isEmpty()) { %>
 				<tr>
 					<td class="feed_cell">
-						<img src="" width="100" height="70">
+						<img src="<%= request.getContextPath() %>/myshop/productImage/<%= imgName %>"
+						     alt="업로드 이미지"
+						     style="max-width: 100%; width: 360px; height: auto; border-radius: 6px;">
 					</td>
 				</tr>
+				<% } %>
+			
+			
 				<tr>
-					<td class="feed_cell"><b>오운완/식단</b></td>
+					<td class="feed_cell"><h2><%= subject %></h3></td>
 				</tr>
-				
+			
+				<tr>
+					<td class="feed_cell">
+						<%= content.replace("\n", "<br>") %>
+					</td>
+				</tr>
+			
 				<tr>
 					<td class="feed_cell">
 						<input type="button" value="♥️">
@@ -320,22 +370,22 @@
 
 		<!-- 오른쪽 영역 -->
 		<td class="board_right">
-			<form method="post" action="post_list_pro.jsp">
-				<table class="whiteBox">
+			<form method="post" action="post_list_pro.jsp" enctype="multipart/form-data" class="editor_form">
+				<table class="whiteBox editor_box">
 					<tr>
 						<th class="editor_title_cell">
-							<div style="display: flex; align-items: center; justify-content: space-between;">
-								<span>글쓰기 에디터</span>
+							<div class="editor_header_bar" style="display: flex; align-items: center; justify-content: space-between;">
+								<span class="editor_title_text">글쓰기 에디터</span>
 								<select name="category" id="writeCategory" class="editor_category_select">
 									<option value="FREE">FREE</option>
 									<option value="CERT">CERT</option>
 									<option value="MAGAZINE">MAGAZINE</option>
-									<option value="MAGAZINE">Q&A</option>
+									<option value="Q&A">Q&A</option>
 								</select>
 							</div>
 						</th>
 					</tr>
-					
+		
 					<tr>
 						<td class="editor_body_wrap_cell">
 							<table class="editor_inner_table">
@@ -347,24 +397,28 @@
 										<span class="editor_tool">🔗</span>
 										<span class="editor_tool">≡</span>
 										<span class="editor_tool">▤</span>
-										<div style="text-align: right; margin-top: 6px;">
-											<input type="file" name="uploadFile">
+										<div class="editor_file_wrap" style="text-align: right; margin-top: 6px;">
+											<input type="file" name="pimage" accept="image/*">
 										</div>
 									</td>
 								</tr>
-								
+		
 								<tr>
-									<td>
-									<input type="text" name="subject" placeholder="제목을 입력하세요" style="width: 100%; padding: 8px 10px; 
-										margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box;">
+									<td class="editor_subject_cell">
+										<input type="text"
+										       name="subject"
+										       class="editor_subject_input"
+										       placeholder="제목을 입력하세요"
+										       style="width: 100%; padding: 8px 10px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box;">
 									</td>
 								</tr>
-								
+		
 								<tr>
 									<td class="editor_area_cell">
 										<textarea class="editor_textarea" name="content"></textarea>
 									</td>
 								</tr>
+		
 								<tr>
 									<td class="editor_footer_cell">
 										<input type="submit" value="글쓰기" class="editor_submit_btn">

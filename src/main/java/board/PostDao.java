@@ -14,6 +14,8 @@ import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.sql.DataSource;
 
+import com.oreilly.servlet.MultipartRequest;
+
 public class PostDao {
 	String driver="oracle.jdbc.driver.OracleDriver";
 	String url="jdbc:oracle:thin:@localhost:1521:xe";
@@ -118,5 +120,119 @@ public class PostDao {
 		return lists;
 	} // categoryAll
 	
+	 public PostDto getPost(int post_id) {
+		 PostDto pb = null;
+		 String sql = "select * from posts where post_id = ?";
+		 
+		 try {
+			 	pstmt = conn.prepareStatement(sql);
+				pstmt.setInt(1, post_id);
+				rs = pstmt.executeQuery();
+			 
+				if(rs.next()) {
+					pb = new PostDto();
+					pb.setPost_id(rs.getInt("post_id"));
+					pb.setSubject(rs.getString("subject"));
+					pb.setContent(rs.getString("content"));
+					pb.setFile_path(rs.getString("file_path"));
+				}
+				
+		 } catch(SQLException e) {
+			 e.printStackTrace();
+			 
+		 } finally {
+				try {
+					if (rs != null) rs.close();
+					if (pstmt != null) pstmt.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			}
+
+			return pb;
+		 
+	} // getPost
+	 
+	 
+	 public int updatePost(int post_id, String category, String subject, String content, String file_path) {
+			int cnt = 0;
+			String sql = "update posts set category = ?, subject = ?, content = ?, file_path = ? where post_id = ?";
+			PreparedStatement pstmt = null;
+
+			try {
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setString(1, category);
+				pstmt.setString(2, subject);
+				pstmt.setString(3, content);
+				pstmt.setString(4, file_path);
+				pstmt.setInt(5, post_id);
+
+				cnt = pstmt.executeUpdate();
+				System.out.println("UPDATE 실행 결과 cnt = " + cnt);
+			} catch (Exception e) {
+				e.printStackTrace();
+				cnt = -1;
+			} finally {
+				try {
+					if (pstmt != null) pstmt.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			}
+
+			return cnt;
+		} // updatePost
+	 
+	 public int deletePost(int post_id, int user_id) {
+			int cnt = 0;
+
+			String selectSql = "select user_id from posts where post_id = ?";
+			String deleteSql = "delete from posts where post_id = ?";
+
+			PreparedStatement pstmt1 = null;
+			PreparedStatement pstmt2 = null;
+			ResultSet rs = null;
+
+			try {
+				pstmt1 = conn.prepareStatement(selectSql);
+				pstmt1.setInt(1, post_id);
+				rs = pstmt1.executeQuery();
+
+				if (rs.next()) {
+					int writerId = rs.getInt("user_id");
+					System.out.println("DAO 넘어온 post_id = " + post_id);
+					System.out.println("DAO 넘어온 user_id = " + user_id);
+					System.out.println("DB에 저장된 writer user_id = " + writerId);
+
+					if (user_id > 0 && user_id == writerId) {
+						pstmt2 = conn.prepareStatement(deleteSql);
+						pstmt2.setInt(1, post_id);
+						cnt = pstmt2.executeUpdate();
+						System.out.println("DELETE 실행 결과 cnt = " + cnt);
+					} else {
+						System.out.println("작성자 불일치로 삭제 미실행");
+					}
+				} else {
+					System.out.println("해당 post_id가 없음: " + post_id);
+				}
+
+			} catch (Exception e) {
+				e.printStackTrace();
+				cnt = -1;
+
+			} finally {
+				try {
+					if (rs != null) rs.close();
+					if (pstmt1 != null) pstmt1.close();
+					if (pstmt2 != null) pstmt2.close();
+
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			}
+
+			return cnt;
+		} // deletePost
+	 
 	
 }
