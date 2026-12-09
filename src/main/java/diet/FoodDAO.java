@@ -135,4 +135,71 @@ public class FoodDAO {
 	    return dto;
 		
 	}
+	// API에서 가져온 음식 정보를 DB에 저장
+	public int insertApiFood(ArrayList<FoodDTO> foodList) {
+
+	    int insertCount = 0;
+
+	    String sql = "INSERT INTO food_master "
+	               + "(food_id, api_food_code, food_name, serving_size, "
+	               + "calories, carbs, protein, fat) "
+	               + "VALUES (food_master_seq.NEXTVAL, ?, ?, ?, ?, ?, ?, ?)";
+
+	    try {
+	        for(int i = 0; i < foodList.size(); i++) {
+
+	            FoodDTO dto = foodList.get(i);
+
+	            // 이미 저장된 음식인지 확인
+	            String checkSql = "SELECT COUNT(*) FROM food_master WHERE api_food_code = ?";
+
+	            pstmt = conn.prepareStatement(checkSql);
+	            pstmt.setString(1, dto.getApi_food_code());
+
+	            rs = pstmt.executeQuery();
+
+	            boolean exists = false;
+
+	            if(rs.next()) {
+	                if(rs.getInt(1) > 0) {
+	                    exists = true;
+	                }
+	            }
+
+	            rs.close();
+	            pstmt.close();
+
+	            // 중복된 음식이 아니면 저장
+	            if(!exists) {
+
+	                pstmt = conn.prepareStatement(sql);
+
+	                pstmt.setString(1, dto.getApi_food_code());
+	                pstmt.setString(2, dto.getFood_name());
+	                pstmt.setInt(3, dto.getServing_size());
+	                pstmt.setDouble(4, dto.getCalories());
+	                pstmt.setDouble(5, dto.getCarbs());
+	                pstmt.setDouble(6, dto.getProtein());
+	                pstmt.setDouble(7, dto.getFat());
+
+	                insertCount += pstmt.executeUpdate();
+
+	                pstmt.close();
+	            }
+	        }
+
+	    } catch(Exception e) {
+	        e.printStackTrace();
+
+	    } finally {
+	        try {
+	            if(rs != null) rs.close();
+	            if(pstmt != null) pstmt.close();
+	        } catch(Exception e) {
+	            e.printStackTrace();
+	        }
+	    }
+
+	    return insertCount;
+	}
 }
