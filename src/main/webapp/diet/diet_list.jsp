@@ -5,7 +5,6 @@
 <%@page import="diet.FoodDTO"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="diet.FoodDAO"%>
-
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -16,15 +15,29 @@
 
     String foodName = request.getParameter("foodName");
 
-    FoodDAO dao = FoodDAO.getInstance();
-    ArrayList<FoodDTO> list;
+    // 페이징 처리
+    int pageSize = 10;
 
-    if(foodName == null || foodName.equals("")) {
-        list = dao.getFoodlist();
-    } else {
-        list = dao.searchFood(foodName);
+    String pageNum = request.getParameter("pageNum");
+    if(pageNum == null || pageNum.equals("")) {
+        pageNum = "1";
     }
 
+    int currentPage = Integer.parseInt(pageNum);
+
+    int startRow = (currentPage - 1) * pageSize + 1;
+    int endRow = currentPage * pageSize;
+
+    int count = 0;
+
+    FoodDAO dao = FoodDAO.getInstance();
+
+    count = dao.getFoodCount(foodName);
+
+    ArrayList<FoodDTO> list =
+        dao.getFoodPage(foodName, startRow, endRow);
+
+    // 선택한 음식 정보
     FoodDTO selectFood = null;
 
     String foodId = request.getParameter("food_id");
@@ -37,7 +50,8 @@
     String mealDate = request.getParameter("mealDate");
 
     if(mealDate == null || mealDate.equals("")) {
-        mealDate = new SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date());
+        mealDate = new SimpleDateFormat("yyyy-MM-dd")
+            .format(new java.util.Date());
     }
 
     MealDAO mealDao = MealDAO.getInstance();
@@ -51,7 +65,8 @@
     MealDTO dailyNutrition = new MealDTO();
 
     if(userId != null) {
-        dailyNutrition = mealDao.getDailyNutrition(userId, mealDate);
+        dailyNutrition =
+            mealDao.getDailyNutrition(userId, mealDate);
     }
 %>
 
@@ -63,7 +78,6 @@
 
     <!-- 기존 DB 음식 검색 -->
     <form action="diet_list.jsp" method="get">
-
         <input type="text" name="foodName"
             placeholder="음식 이름을 입력하세요"
             value="<%= foodName == null ? "" : foodName %>">
@@ -71,19 +85,16 @@
         <input type="submit" value="검색">
 
         <a href="diet_list.jsp">전체 목록</a>
-
     </form>
 
     <!-- 공공데이터 API 검색 및 DB 저장 -->
     <h3>공공데이터 음식 검색</h3>
 
     <form action="<%= ctx %>/diet/food_api_save.jsp" method="get">
-
         <input type="text" name="foodName"
             placeholder="예: 고구마, 사과, 바나나">
 
         <input type="submit" value="API 검색 및 저장">
-
     </form>
 
     <p>공공데이터에서 음식을 검색하면 검색 결과가 DB에 저장됩니다.</p>
@@ -100,12 +111,12 @@
         </tr>
 
         <%
-            for(int i=0; i<list.size(); i++) {
+            for(int i = 0; i < list.size(); i++) {
+
                 FoodDTO dto = list.get(i);
         %>
 
         <tr>
-
             <td>
                 <a href="diet_insert.jsp?food_id=<%= dto.getFood_id() %>">
                     <%= dto.getFood_name() %>
@@ -117,7 +128,6 @@
             <td><%= dto.getCarbs() %>g</td>
             <td><%= dto.getProtein() %>g</td>
             <td><%= dto.getFat() %>g</td>
-
         </tr>
 
         <%
@@ -136,6 +146,66 @@
         }
     %>
 
+    <!-- 음식 목록 페이징 -->
+    
+<!-- 음식 목록 페이징 -->
+<div style="text-align:center; margin:20px 0;">
+
+	<%
+	    if(count > 0) {
+	
+	        int pageCount = count / pageSize
+	            + (count % pageSize == 0 ? 0 : 1);
+	
+	        int pageBlock = 10;
+	
+	        int startPage =
+	            ((currentPage - 1) / pageBlock * pageBlock) + 1;
+	
+	        int endPage = startPage + pageBlock - 1;
+	
+	        if(endPage > pageCount) {
+	            endPage = pageCount;
+	        }
+	
+	        String searchParam = "";
+	
+	        if(foodName != null) {
+	            searchParam = "&foodName="
+	                + java.net.URLEncoder.encode(foodName, "UTF-8");
+	        }
+	
+	        if(startPage > 1) {
+	%>
+	            <a href="diet_list.jsp?pageNum=<%=startPage - 10%><%=searchParam%>">
+	                이전
+	            </a>
+	<%
+	        }
+	
+	        for(int i = startPage; i <= endPage; i++) {
+	%>
+	            <a href="diet_list.jsp?pageNum=<%=i%><%=searchParam%>"
+	               style="margin:5px; <%=i == currentPage ? "font-weight:bold; color:blue;" : ""%>">
+	                [<%=i%>]
+	            </a>
+	<%
+	        }
+	
+	        if(endPage < pageCount) {
+	%>
+	            <a href="diet_list.jsp?pageNum=<%=startPage + 10%><%=searchParam%>">
+	                다음
+	            </a>
+	<%
+	        }
+	    }
+	%>
+	
+	</div>
+
+
+    <!-- 선택한 음식 정보 -->
     <%
         if(selectFood != null) {
     %>
@@ -205,11 +275,8 @@
     <h3>날짜별 식단 기록</h3>
 
     <form action="diet_list.jsp" method="get">
-
         <input type="date" name="mealDate" value="<%= mealDate %>">
-
         <input type="submit" value="조회">
-
     </form>
 
     <table class="common-table">
@@ -224,7 +291,7 @@
         </tr>
 
         <%
-            for(int i=0; i<mealList.size(); i++) {
+            for(int i = 0; i < mealList.size(); i++) {
 
                 MealDTO meal = mealList.get(i);
         %>
@@ -242,7 +309,7 @@
                     <img src="<%= ctx %>/<%= meal.getMeal_img() %>"
                         width="100"
                         height="100"
-                        style="object-fit: cover;">
+                        style="object-fit:cover;">
 
                 <%
                     } else {
