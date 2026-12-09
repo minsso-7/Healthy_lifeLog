@@ -207,7 +207,7 @@ public class FoodDAO {
 	public int getFoodCount(String food_name) {
 
 		int count = 0;
-
+ 
 		String sql;
 
 		if(food_name == null || food_name.equals("")) {
