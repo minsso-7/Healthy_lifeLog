@@ -26,6 +26,7 @@
                 <a href="<%= ctx %>/health/health_list.jsp">일일 건강</a>
                 <a href="<%= ctx %>/diet/diet_list.jsp">식단 기록</a>
                 <a href="<%= ctx %>/exercise/exercise_list.jsp">운동 기록</a>
+                <a href="<%= ctx %>/health/health_calendar.jsp">사용자 통계</a>
                 <a href="<%= ctx %>/board/post_list.jsp">커뮤니티</a>
             </nav>
 
