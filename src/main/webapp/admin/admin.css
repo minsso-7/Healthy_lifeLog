@@ -238,6 +238,64 @@
     border-bottom-color: #16a34a;
 }
 
+/* a 태그로 쓰는 작은 버튼 (공지 수정) */
+a.admin-btn {
+    display: inline-block;
+}
+
+/* 검색줄 오른쪽 끝 버튼 (공지 쓰기) */
+.admin-search .admin-search-right {
+    margin-left: auto;
+}
+
+/* 공지 쓰기 / 수정 화면 */
+.notice-form {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 24px;
+}
+
+.notice-form label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #374151;
+}
+
+.notice-form textarea {
+    resize: vertical;
+}
+
+.notice-help {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 12px;
+}
+
+.notice-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+/* 신고 목록: 같은 대상 신고 수, 작성자 블라인드 횟수 */
+.report-same,
+.report-blind-count {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.report-same {
+    color: #dc2626;
+}
+
+.report-blind-count {
+    color: #9ca3af;
+}
+
 /* 자격증처럼 긴 글은 왼쪽 정렬 */
 .common-table td.admin-td-left {
     text-align: left;
