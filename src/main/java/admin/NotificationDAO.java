@@ -85,6 +85,73 @@ public class NotificationDAO {
 		return cnt;
 	}// insertNoti
 
+	// 활동 중(ACTIVE)인 회원 전체에게 같은 알림 보내기. 새 공지 같은 경우.
+	// excludeUserId 는 보낸 사람 본인 제외용. 넣은 알림 개수 돌려주기.
+	public int insertNotiAll(String notiType, String message, String targetUrl, int excludeUserId) {
+		int cnt = 0;
+		String sql = "insert into notifications(noti_id, user_id, noti_type, message, target_url, is_read, reg_date) "
+				+ "select notifications_seq.nextval, user_id, ?, ?, ?, 0, sysdate "
+				+ "from users where status = 'ACTIVE' and user_id != ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, notiType);
+			pstmt.setString(2, message);
+			pstmt.setString(3, targetUrl);
+			pstmt.setInt(4, excludeUserId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// insertNotiAll
+
+	// 관리자 전원(정상 상태)에게 알림. 새 신고, 새 코치 신청 같은 경우. 넣은 알림 개수 돌려주기.
+	//   신고: NotificationDAO.getInstance().insertNotiAdmin("새 신고가 들어왔어요: 게시글 '" + 제목 + "'");
+	//   코치: NotificationDAO.getInstance().insertNotiAdmin(NotificationDAO.TYPE_COACH,
+	//             nickname + "님이 코치 승급을 신청했어요.", "/admin/coach_list.jsp");
+	public int insertNotiAdmin(String notiType, String message, String targetUrl) {
+		int cnt = 0;
+		String sql = "insert into notifications(noti_id, user_id, noti_type, message, target_url, is_read, reg_date) "
+				+ "select notifications_seq.nextval, user_id, ?, ?, ?, 0, sysdate "
+				+ "from users where role = 'ADMIN' and status = 'ACTIVE'";
+
+		// 알림 문구 칸(300byte) 넘침 방지. 제목이 길면 잘라서 넣기.
+		if(message != null && message.length() > 90) {
+			message = message.substring(0, 90) + "...";
+		}
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, notiType);
+			pstmt.setString(2, message);
+			pstmt.setString(3, targetUrl);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// insertNotiAdmin
+
+	// 새 신고용 짧은 버전. REPORT 알림, 누르면 신고 관리로 이동.
+	public int insertNotiAdmin(String message) {
+		return insertNotiAdmin(TYPE_REPORT, message, "/admin/report_list.jsp");
+	}// insertNotiAdmin
+
 	// DTO 로 넘기는 버전 (jsp:useBean / setProperty 로 받은 경우)
 	public int insertNoti(NotificationDTO dto) {
 		return insertNoti(dto.getUserId(), dto.getNotiType(), dto.getMessage(), dto.getTargetUrl());

@@ -10,6 +10,7 @@ import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.sql.DataSource;
 
+import board.PostDto;
 import user.usersDto;
 
 /*
@@ -332,5 +333,456 @@ public class AdminDAO {
 		return updateCoachReq("update users set role = 'USER', role_req_status = 'NONE' "
 				+ "where user_id = ? and role = 'COACH'", userId);
 	}
+
+	// ===================== 공지사항 (notice_list.jsp) =====================
+	// 공지는 posts 테이블에 category = 'NOTICE' 로 저장.
+
+	// 공지 알림 누르면 갈 주소. 뒤에 글 번호 붙이기. (게시판 공지 탭)
+	public static final String NOTICE_URL = "/board/post_list.jsp?category=NOTICE&post_id=";
+
+	// 제목 검색 where 절. 검색어 없으면 공지 전체.
+	private String getNoticeWhere(String keyword) {
+		String where = " where category = 'NOTICE'";
+		if(keyword != null && !keyword.equals("")) {
+			where += " and subject like ?";
+		}
+		return where;
+	}// getNoticeWhere
+
+	// 검색 조건에 맞는 공지 수. 페이징 계산에 쓰기.
+	public int getNoticeCount(String keyword) {
+		int cnt = 0;
+		String sql = "select count(*) as cnt from posts" + getNoticeWhere(keyword);
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			if(keyword != null && !keyword.equals("")) {
+				pstmt.setString(1, "%" + keyword + "%");
+			}
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				cnt = rs.getInt("cnt");
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// getNoticeCount
+
+	// 공지 목록 start ~ end 번째만 가져오기. 최근 공지 순.
+	public ArrayList<PostDto> getNoticeList(int start, int end, String keyword) {
+		ArrayList<PostDto> list = new ArrayList<PostDto>();
+		String sql = "select post_id, subject, readcount, reg_date "
+				+ "from (select rownum as rank, post_id, subject, readcount, reg_date "
+				+ "from (select post_id, subject, readcount, reg_date "
+				+ "from posts" + getNoticeWhere(keyword)
+				+ " order by post_id desc)) "
+				+ "where rank between ? and ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			int idx = 1;
+			if(keyword != null && !keyword.equals("")) {
+				pstmt.setString(idx++, "%" + keyword + "%");
+			}
+			pstmt.setInt(idx++, start);
+			pstmt.setInt(idx, end);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				PostDto dto = new PostDto();
+				dto.setPost_id(rs.getInt("post_id"));
+				dto.setSubject(rs.getString("subject"));
+				dto.setReadcount(rs.getInt("readcount"));
+				dto.setReg_date(rs.getTimestamp("reg_date"));
+				list.add(dto);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return list;
+	}// getNoticeList
+
+	// 공지 1개 (수정 화면에 채우기). 없거나 공지가 아니면 null
+	public PostDto getNotice(int postId) {
+		PostDto dto = null;
+		String sql = "select post_id, subject, content from posts where post_id = ? and category = 'NOTICE'";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, postId);
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				dto = new PostDto();
+				dto.setPost_id(rs.getInt("post_id"));
+				dto.setSubject(rs.getString("subject"));
+				dto.setContent(rs.getString("content"));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return dto;
+	}// getNotice
+
+	// 공지 등록. 알림 주소에 글 번호가 필요해서 번호 먼저 뽑고 insert.
+	// 성공하면 새 글 번호, 실패하면 -1
+	public int insertNotice(int userId, String subject, String content) {
+		int postId = -1;
+		try {
+			pstmt = conn.prepareStatement("select posts_seq.nextval from dual");
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				postId = rs.getInt(1);
+			}
+			rs.close();
+			pstmt.close();
+
+			// ref 는 게시판 insertPost 와 같이 자기 글 번호.
+			String sql = "insert into posts(post_id, user_id, category, subject, content, file_path, "
+					+ "readcount, likecount, is_blinded, ref, re_step, re_level, reg_date) "
+					+ "values(?, ?, 'NOTICE', ?, ?, null, 0, 0, 0, ?, 0, 0, sysdate)";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, postId);
+			pstmt.setInt(2, userId);
+			pstmt.setString(3, subject);
+			pstmt.setString(4, content);
+			pstmt.setInt(5, postId);
+			if(pstmt.executeUpdate() != 1) {
+				postId = -1;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			postId = -1;
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return postId;
+	}// insertNotice
+
+	// 공지 수정. 성공하면 1, 아니면 0
+	public int updateNotice(int postId, String subject, String content) {
+		int cnt = 0;
+		String sql = "update posts set subject = ?, content = ? where post_id = ? and category = 'NOTICE'";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, subject);
+			pstmt.setString(2, content);
+			pstmt.setInt(3, postId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// updateNotice
+
+	// 공지 삭제. 성공하면 1, 아니면 0
+	// 그 공지로 보낸 알림도 같이 지우기. 없는 글로 가는 알림 방지.
+	public int deleteNotice(int postId) {
+		int cnt = 0;
+		try {
+			pstmt = conn.prepareStatement("delete from posts where post_id = ? and category = 'NOTICE'");
+			pstmt.setInt(1, postId);
+			cnt = pstmt.executeUpdate();
+			pstmt.close();
+
+			if(cnt == 1) {
+				pstmt = conn.prepareStatement("delete from notifications where noti_type = 'NOTICE' and target_url = ?");
+				pstmt.setString(1, NOTICE_URL + postId);
+				pstmt.executeUpdate();
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// deleteNotice
+
+	// ===================== 신고 관리 (report_list.jsp) =====================
+	// 신고는 content_reactions 의 reaction_type = 'REPORT' 행.
+	// 대시보드 대기 수는 위의 getReportWaitCount 그대로 쓰기.
+
+	// 신고 + 대상 글·댓글 + 작성자 join. 목록, 1건 조회 같이 쓰기.
+	private static final String REPORT_SELECT = "select r.reaction_id, r.user_id as reporter_id, ru.nickname as reporter_nick, "
+			+ "nvl(r.post_id, 0) as post_id, nvl(r.comment_id, 0) as comment_id, r.reason, r.status, r.reg_date, "
+			+ "nvl(p.subject, c.content) as target_text, "
+			+ "nvl(p.user_id, c.user_id) as writer_id, nvl(pu.nickname, cu.nickname) as writer_nick, "
+			+ "nvl(r.post_id, c.post_id) as link_post_id, nvl(p.category, cp.category) as link_category, "
+			+ "nvl(pu.email, cu.email) as writer_email, "
+			// 같은 대상 + 같은 상태 신고 수. 급한 것부터 보기.
+			+ "(select count(*) from content_reactions x where x.reaction_type = 'REPORT' and x.status = r.status "
+			+ "and (x.post_id = r.post_id or x.comment_id = r.comment_id)) as same_count, "
+			// 작성자 글·댓글 중 지금 블라인드된 개수. 상습 작성자 확인.
+			+ "((select count(*) from posts bp where bp.is_blinded = 1 and bp.user_id = nvl(p.user_id, c.user_id)) "
+			+ "+ (select count(*) from comments bc where bc.is_blinded = 1 and bc.user_id = nvl(p.user_id, c.user_id))) as writer_blind_count "
+			+ "from content_reactions r "
+			+ "join users ru on r.user_id = ru.user_id "
+			+ "left join posts p on r.post_id = p.post_id "
+			+ "left join users pu on p.user_id = pu.user_id "
+			+ "left join comments c on r.comment_id = c.comment_id "
+			+ "left join users cu on c.user_id = cu.user_id "
+			+ "left join posts cp on c.post_id = cp.post_id "
+			+ "where r.reaction_type = 'REPORT'";
+
+	// rs 한 줄 -> ReportDTO
+	private ReportDTO makeReport(ResultSet rs) throws SQLException {
+		ReportDTO dto = new ReportDTO();
+		dto.setReportId(rs.getInt("reaction_id"));
+		dto.setReporterId(rs.getInt("reporter_id"));
+		dto.setReporterNick(rs.getString("reporter_nick"));
+		dto.setPostId(rs.getInt("post_id"));
+		dto.setCommentId(rs.getInt("comment_id"));
+		dto.setReason(rs.getString("reason"));
+		dto.setStatus(rs.getString("status"));
+		dto.setRegDate(rs.getTimestamp("reg_date"));
+		dto.setTargetText(rs.getString("target_text"));
+		dto.setWriterId(rs.getInt("writer_id"));
+		dto.setWriterNick(rs.getString("writer_nick"));
+		dto.setLinkPostId(rs.getInt("link_post_id"));
+		dto.setLinkCategory(rs.getString("link_category"));
+		dto.setWriterEmail(rs.getString("writer_email"));
+		dto.setSameCount(rs.getInt("same_count"));
+		dto.setWriterBlindCount(rs.getInt("writer_blind_count"));
+		return dto;
+	}// makeReport
+
+	// 처리 상태별 신고 수. WAIT=대기, APPROVED=블라인드, REJECTED=반려
+	public int getReportCount(String status) {
+		int cnt = 0;
+		String sql = "select count(*) as cnt from content_reactions where reaction_type = 'REPORT' and status = ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, status);
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				cnt = rs.getInt("cnt");
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// getReportCount
+
+	// 처리 상태별 신고 start ~ end 번째.
+	// 대기는 먼저 들어온 신고부터, 처리된 건 최근 신고부터.
+	public ArrayList<ReportDTO> getReportList(int start, int end, String status) {
+		ArrayList<ReportDTO> list = new ArrayList<ReportDTO>();
+		String order = status.equals("WAIT") ? "asc" : "desc";
+		String sql = "select * from (select rownum as rank, t.* from ("
+				+ REPORT_SELECT + " and r.status = ? order by r.reaction_id " + order
+				+ ") t) where rank between ? and ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, status);
+			pstmt.setInt(2, start);
+			pstmt.setInt(3, end);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				list.add(makeReport(rs));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return list;
+	}// getReportList
+
+	// 신고 1건. 없으면 null
+	public ReportDTO getReport(int reportId) {
+		ReportDTO dto = null;
+		String sql = REPORT_SELECT + " and r.reaction_id = ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, reportId);
+			rs = pstmt.executeQuery();
+			if(rs.next()) {
+				dto = makeReport(rs);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return dto;
+	}// getReport
+
+	// 신고 승인. 대상 글·댓글 블라인드(is_blinded = 1).
+	// 같은 대상에 들어온 대기 신고도 같이 승인. 알림 보낼 신고자 번호들 돌려주기.
+	public ArrayList<Integer> approveReport(ReportDTO dto) {
+		ArrayList<Integer> reporterList = new ArrayList<Integer>();
+		String target = dto.getPostId() > 0 ? "post_id" : "comment_id";
+		int targetId = dto.getPostId() > 0 ? dto.getPostId() : dto.getCommentId();
+
+		try {
+			// 1. 같은 대상의 대기 신고자 모으기.
+			pstmt = conn.prepareStatement("select user_id from content_reactions "
+					+ "where reaction_type = 'REPORT' and status = 'WAIT' and " + target + " = ?");
+			pstmt.setInt(1, targetId);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				reporterList.add(rs.getInt("user_id"));
+			}
+			rs.close();
+			pstmt.close();
+
+			// 2. 대기 신고 전부 승인. 0건이면 이미 처리된 것.
+			pstmt = conn.prepareStatement("update content_reactions set status = 'APPROVED' "
+					+ "where reaction_type = 'REPORT' and status = 'WAIT' and " + target + " = ?");
+			pstmt.setInt(1, targetId);
+			if(pstmt.executeUpdate() == 0) {
+				reporterList.clear();
+			}
+			pstmt.close();
+
+			// 3. 대상 블라인드.
+			if(reporterList.size() > 0) {
+				pstmt = conn.prepareStatement("update " + (dto.getPostId() > 0 ? "posts" : "comments")
+						+ " set is_blinded = 1 where " + target + " = ?");
+				pstmt.setInt(1, targetId);
+				pstmt.executeUpdate();
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return reporterList;
+	}// approveReport
+
+	// 신고 반려. 이 신고 1건만 반려, 대상은 그대로. 성공하면 1, 아니면 0
+	public int rejectReport(int reportId) {
+		int cnt = 0;
+		String sql = "update content_reactions set status = 'REJECTED' "
+				+ "where reaction_id = ? and reaction_type = 'REPORT' and status = 'WAIT'";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, reportId);
+			cnt = pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// rejectReport
+
+	// 블라인드 복구. 대상 다시 보이게(is_blinded = 0) 하고 승인된 신고는 반려로 바꾸기.
+	// 반려로 바꿔야 작성자 블라인드 횟수, 탭 숫자가 맞음. 바뀐 신고 수 돌려주기 (0 이면 이미 처리됨)
+	public int restoreReport(ReportDTO dto) {
+		int cnt = 0;
+		String target = dto.getPostId() > 0 ? "post_id" : "comment_id";
+		int targetId = dto.getPostId() > 0 ? dto.getPostId() : dto.getCommentId();
+
+		try {
+			pstmt = conn.prepareStatement("update content_reactions set status = 'REJECTED' "
+					+ "where reaction_type = 'REPORT' and status = 'APPROVED' and " + target + " = ?");
+			pstmt.setInt(1, targetId);
+			cnt = pstmt.executeUpdate();
+			pstmt.close();
+
+			if(cnt > 0) {
+				pstmt = conn.prepareStatement("update " + (dto.getPostId() > 0 ? "posts" : "comments")
+						+ " set is_blinded = 0 where " + target + " = ?");
+				pstmt.setInt(1, targetId);
+				pstmt.executeUpdate();
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}// restoreReport
 
 }
