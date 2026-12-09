@@ -202,4 +202,108 @@ public class FoodDAO {
 
 	    return insertCount;
 	}
+
+	// 음식 전체 개수 조회 (검색어가 있으면 검색 결과 개수)
+	public int getFoodCount(String food_name) {
+
+		int count = 0;
+ 
+		String sql;
+
+		if(food_name == null || food_name.equals("")) {
+			sql = "SELECT COUNT(*) FROM food_master";
+		} else {
+			sql = "SELECT COUNT(*) FROM food_master WHERE food_name LIKE ?";
+		}
+
+		try {
+			PreparedStatement ps = conn.prepareStatement(sql);
+
+			if(food_name != null && !food_name.equals("")) {
+				ps.setString(1, "%" + food_name + "%");
+			}
+
+			ResultSet rs2 = ps.executeQuery();
+
+			if(rs2.next()) {
+				count = rs2.getInt(1);
+			}
+
+			rs2.close();
+			ps.close();
+
+		} catch(Exception e) {
+			e.printStackTrace();
+		}
+
+		return count;
+	}
+
+
+	// 페이지별 음식 목록 조회
+	public ArrayList<FoodDTO> getFoodPage(
+			String food_name, int start, int end) {
+
+		ArrayList<FoodDTO> list = new ArrayList<FoodDTO>();
+
+		String sql;
+
+		if(food_name == null || food_name.equals("")) {
+
+			sql = "SELECT * FROM ("
+				+ "SELECT ROWNUM rn, A.* FROM ("
+				+ "SELECT * FROM food_master ORDER BY food_name"
+				+ ") A WHERE ROWNUM <= ?"
+				+ ") WHERE rn >= ?";
+
+		} else {
+
+			sql = "SELECT * FROM ("
+				+ "SELECT ROWNUM rn, A.* FROM ("
+				+ "SELECT * FROM food_master "
+				+ "WHERE food_name LIKE ? ORDER BY food_name"
+				+ ") A WHERE ROWNUM <= ?"
+				+ ") WHERE rn >= ?";
+		}
+
+		try {
+			PreparedStatement ps = conn.prepareStatement(sql);
+
+			int index = 1;
+
+			if(food_name != null && !food_name.equals("")) {
+				ps.setString(index++, "%" + food_name + "%");
+			}
+
+			ps.setInt(index++, end);
+			ps.setInt(index, start);
+
+			ResultSet rs2 = ps.executeQuery();
+
+			while(rs2.next()) {
+
+				FoodDTO dto = new FoodDTO();
+
+				dto.setFood_id(rs2.getInt("food_id"));
+				dto.setApi_food_code(rs2.getString("api_food_code"));
+				dto.setFood_name(rs2.getString("food_name"));
+				dto.setServing_size(rs2.getInt("serving_size"));
+				dto.setCalories(rs2.getDouble("calories"));
+				dto.setCarbs(rs2.getDouble("carbs"));
+				dto.setProtein(rs2.getDouble("protein"));
+				dto.setFat(rs2.getDouble("fat"));
+
+				list.add(dto);
+			}
+
+			rs2.close();
+			ps.close();
+
+		} catch(Exception e) {
+			e.printStackTrace();
+		}
+
+		return list;
+	}
+
 }
