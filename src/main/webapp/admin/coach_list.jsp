@@ -1,3 +1,4 @@
+<%@page import="java.net.URLEncoder"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.usersDto"%>
 <%@page import="admin.AdminDAO"%>
@@ -10,6 +11,32 @@
 			return "";
 		}
 		return str.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+	}
+
+	// 코치 신청 때 license_info 에 "자격증 내용 | 파일: 파일명" 으로 저장됨 (coachApplyProc.jsp).
+	// 자격증 내용만 꺼내기.
+	String getLicenseText(String info) {
+		if(info == null) {
+			return "";
+		}
+		int idx = info.lastIndexOf(" | 파일: ");
+		return idx >= 0 ? info.substring(0, idx) : info;
+	}
+
+	// 파일명만 꺼내기. 없거나 경로 문자가 섞여 있으면 null.
+	String getLicenseFile(String info) {
+		if(info == null) {
+			return null;
+		}
+		int idx = info.lastIndexOf(" | 파일: ");
+		if(idx < 0) {
+			return null;
+		}
+		String file = info.substring(idx + " | 파일: ".length()).trim();
+		if(file.equals("") || file.contains("/") || file.contains("\\") || file.contains("..")) {
+			return null; // 다른 폴더 파일 여는 것 방지.
+		}
+		return file;
 	}
 %>
 <%
@@ -44,6 +71,50 @@
 %>
 <%@ include file="/top.jsp" %>
 <link href="<%= ctx %>/admin/admin.css" rel="stylesheet" type="text/css">
+<style>
+	/* 자격증 사진 썸네일, 확대 창 (이 화면에서만 사용) */
+	.license-thumb {
+		width: 64px;
+		height: 48px;
+		object-fit: contain; /* 자격증 전체가 보이게. cover 는 가운데 흰 부분만 잘려 보임. */
+		background-color: #f3f4f6;
+		border: 1px solid #e5e7eb;
+		border-radius: 6px;
+		cursor: zoom-in;
+		vertical-align: middle;
+	}
+	.license-thumb:hover {
+		border-color: #16a34a;
+	}
+	.license-modal {
+		display: none;
+		position: fixed;
+		inset: 0;
+		z-index: 1000;
+		background-color: rgba(0, 0, 0, 0.75);
+		align-items: center;
+		justify-content: center;
+		cursor: zoom-out;
+	}
+	.license-modal.show {
+		display: flex;
+	}
+	.license-modal img {
+		max-width: 90vw;
+		max-height: 85vh;
+		border-radius: 8px;
+		background: #ffffff;
+		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+	}
+	.license-modal-close {
+		position: absolute;
+		top: 20px;
+		right: 28px;
+		font-size: 32px;
+		color: #ffffff;
+		cursor: pointer;
+	}
+</style>
 
 <div class="admin-wrap">
 	<%@ include file="/admin/admin_sidebar.jsp" %>
@@ -63,6 +134,7 @@
 				<th>이메일</th>
 				<th width="140">닉네임</th>
 				<th>신청 자격증</th>
+				<th width="100">자격증 사진</th>
 				<th width="120">가입일</th>
 <%
 	if(isWaitTab) {
@@ -76,17 +148,34 @@
 	if(count == 0) {
 %>
 			<tr>
-				<td colspan="<%= isWaitTab ? 6 : 5 %>">해당하는 신청이 없습니다.</td>
+				<td colspan="<%= isWaitTab ? 7 : 6 %>">해당하는 신청이 없습니다.</td>
 			</tr>
 <%
 	} else {
 		for(usersDto dto : coachList) {
+			String licenseFile = getLicenseFile(dto.getLicense_info());
 %>
 			<tr>
 				<td><%= isWaitTab ? number++ : number-- %></td>
 				<td><%= escapeHtml(dto.getEmail()) %></td>
 				<td><%= escapeHtml(dto.getNickname()) %></td>
-				<td class="admin-td-left"><%= escapeHtml(dto.getLicense_info()) %></td>
+				<td class="admin-td-left"><%= escapeHtml(getLicenseText(dto.getLicense_info())) %></td>
+				<td>
+<%
+			// 사진 있으면 썸네일. 누르면 확대 창.
+			if(licenseFile != null) {
+				String imgUrl = ctx + "/user/license_img/" + URLEncoder.encode(licenseFile, "UTF-8").replace("+", "%20");
+%>
+					<img src="<%= imgUrl %>" alt="자격증 사진" class="license-thumb" onclick="openLicense(this.src);"
+						onerror="this.outerHTML='<span style=&quot;color:#9ca3af;font-size:12px;&quot;>파일 없음</span>';">
+<%
+			} else {
+%>
+					-
+<%
+			}
+%>
+				</td>
 				<td><%= dto.getReg_date() %></td>
 <%
 			// 처리 버튼은 대기 탭에서만 보이기.
@@ -156,7 +245,30 @@
 	</section>
 </div>
 
+<!-- 자격증 사진 확대 창. 바깥이나 X 누르면 닫기. -->
+<div id="licenseModal" class="license-modal" onclick="closeLicense();">
+	<span class="license-modal-close">&times;</span>
+	<img id="licenseModalImg" src="" alt="자격증 사진 크게 보기">
+</div>
+
 <script type="text/javascript">
+	// 자격증 사진 크게 보기.
+	function openLicense(src) {
+		document.getElementById("licenseModalImg").src = src;
+		document.getElementById("licenseModal").classList.add("show");
+	}
+
+	function closeLicense() {
+		document.getElementById("licenseModal").classList.remove("show");
+	}
+
+	// ESC 눌러도 닫기.
+	document.addEventListener("keydown", function(e) {
+		if(e.key == "Escape") {
+			closeLicense();
+		}
+	});
+
 	// 반려 사유 받기. 취소 누르면 반려 안 하기.
 	function askReason(f) {
 		var reason = prompt("반려 사유를 적어 주세요. (50자 이내, 비워도 됨)", "");
