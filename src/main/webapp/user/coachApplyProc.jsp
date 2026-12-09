@@ -2,6 +2,7 @@
 <%@page import="com.oreilly.servlet.MultipartRequest"%>
 <%@page import="com.oreilly.servlet.multipart.DefaultFileRenamePolicy"%>
 <%@ page import="user.usersDao" %>
+<%@ page import="admin.NotificationDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
 	request.setCharacterEncoding("UTF-8");
@@ -51,6 +52,11 @@
 
 	// 3. DB 업데이트 성공 시 반환값은 1이므로 cnt > 0 으로 체크
 	if (cnt > 0) {
+		NotificationDAO.getInstance().insertNotiAdmin(
+		        NotificationDAO.TYPE_COACH,
+		        nickname + "님이 코치 승급을 신청했어요.",
+		        "/admin/coach_list.jsp"
+		 );
 %>
 		<script type="text/javascript">
 			alert("코치 승급 신청이 완료되었습니다. 관리자 승인 후 반영됩니다.");
