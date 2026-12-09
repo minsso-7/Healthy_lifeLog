@@ -1,8 +1,21 @@
+<%@page import="java.io.File"%>
+<%@page import="com.oreilly.servlet.MultipartRequest"%>
+<%@page import="com.oreilly.servlet.multipart.DefaultFileRenamePolicy"%>
 <%@ page import="user.usersDao" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
 	request.setCharacterEncoding("UTF-8");
-
+	String savePath = application.getRealPath("/user/license_img");
+	
+	// 폴더가 없으면 자동으로 생성
+	File mkDir = new File(savePath);
+	if (!mkDir.exists()) {
+		mkDir.mkdirs();
+	}
+	System.out.println(savePath);
+	int maxSize = 1024*1024*10;
+	MultipartRequest mr = new MultipartRequest(request,savePath,maxSize,"UTF-8",new DefaultFileRenamePolicy());
+	
 	// 1. 로그인 세션 확인 (Object -> String 형변환)
 	String nickname = (String) session.getAttribute("nickname");
 	if (nickname == null || nickname.trim().isEmpty()) {
@@ -16,8 +29,10 @@
 	}
 
 	// 2. 자격증 및 경력 입력값 확인
-	String license_info = request.getParameter("license_info");
-	if (license_info == null || license_info.trim().isEmpty()) {
+	String license_info = mr.getParameter("license_info");
+	String license_img = mr.getFilesystemName("license_img");
+		
+	if (license_info == null || license_img.trim().isEmpty()) {
 %>
 		<script type="text/javascript">
 			alert("자격증 및 경력 정보를 입력해주세요.");
@@ -26,9 +41,13 @@
 <%
 		return;
 	}
-
+	String fullLicenseInfo = license_info.trim();
+	if(license_img != null && !license_img.trim().isEmpty()){
+	    fullLicenseInfo += " | 파일: " + license_img;		
+	}
+	
 	usersDao udao = usersDao.getInstance();
-	int cnt = udao.applyCoach(nickname, license_info.trim());
+	int cnt = udao.applyCoach(nickname, fullLicenseInfo);
 
 	// 3. DB 업데이트 성공 시 반환값은 1이므로 cnt > 0 으로 체크
 	if (cnt > 0) {
