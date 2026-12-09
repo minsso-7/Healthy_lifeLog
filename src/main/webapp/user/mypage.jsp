@@ -176,10 +176,11 @@
 		<% if ("REJECTED".equals(reqStatus)) { %>
 			<div class="status-box" style="color:#e03131; margin-bottom:10px;">이전 코치 승급 신청이 반려되었습니다. 자격증 정보를 확인 후 다시 신청해 주세요.</div>
 		<% } %>
-		<form action="coachApplyProc.jsp" method="post">
+		<form action="coachApplyProc.jsp" method="post" enctype="multipart/form-data">
 			<div class="form-row">
 				<label>자격증 이름 및 번호</label>
 				<input type="text" name="license_info" placeholder="예: 생활스포츠지도사 2급 (제2026-12345호)" required>
+				<input type="file" name="license_img" placeholder="자격증 사진 업로드">
 			</div>
 			<button type="submit" class="btn-coach">코치 승급 신청하기</button>
 		</form>
