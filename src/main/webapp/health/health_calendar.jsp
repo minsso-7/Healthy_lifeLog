@@ -194,12 +194,12 @@
         나의 건강 캘린더
     </h2>
 
-    <p>
-        날짜를 선택하여 건강, 식단, 운동 기록을
-        확인해 보세요.
-    </p>
+    <a href="health_chart.jsp"
+       class="btn btn-primary">
+        📊 건강 통계 보기
+    </a>
 
-
+</div>
     <!-- 이전 달 / 현재 연월 / 다음 달 -->
     <div class="calendar-navigation">
 
