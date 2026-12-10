@@ -14,7 +14,7 @@
     request.setCharacterEncoding("UTF-8");
 
     String foodName = request.getParameter("foodName");
-
+	
     // 페이징 처리
     int pageSize = 10;
 
