@@ -313,4 +313,174 @@ public class HealthStatsDao {
 	    
 	    return dto;
 	}
+	
+	public ArrayList<HealthStatsDto> getWeightStats(int user_id){
+		ArrayList<HealthStatsDto> lists = new ArrayList<>();
+		Connection conn = null;
+		PreparedStatement ps = null;
+		ResultSet rs = null;
+		
+		try {
+			conn = getConnection();
+			
+			if(conn == null) {
+				return lists;
+			}
+			
+			   String sql = "select log_date, weight "
+	                   + "from daily_health_logs "
+	                   + "where user_id = ? "
+	                   + "and log_date >= trunc(sysdate) - 29 "
+	                   + "and log_date < trunc(sysdate) + 1 "
+	                   + "and weight is not null "
+	                   + "order by log_date asc";
+			   ps = conn.prepareStatement(sql);
+			   
+			   ps.setInt(1, user_id);
+			   rs = ps.executeQuery();
+			   
+			   while(rs.next()) {
+				   HealthStatsDto dto = new HealthStatsDto();
+				   
+				   dto.setUser_id(user_id);
+				   dto.setLog_date(rs.getDate("log_date").toString());
+				   dto.setWeight(rs.getDouble("weight"));
+				   
+				   lists.add(dto);
+			   }
+		}catch(SQLException e) {
+
+	        e.printStackTrace();
+
+	    } finally {
+
+	      
+	        try {
+	            if(rs != null) {
+	                rs.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+
+	       
+	        try {
+	            if(ps != null) {
+	                ps.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+
+	        try {
+	            if(conn != null) {
+	                conn.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+	    }
+
+	    return lists;
+		
+	}
+	
+	public ArrayList<HealthStatsDto> getCalorieStats(int user_id){
+		ArrayList<HealthStatsDto> lists = new ArrayList<>();
+		Connection conn = null;
+		PreparedStatement ps = null;
+		ResultSet rs = null;
+		
+		try {
+			conn = getConnection();
+			if(conn == null) {
+				return lists;
+			}
+			
+			// 식단 VIEW와 운동 VIEW를 UNION ALL로 통합
+	        // 같은 날짜의 섭취 및 소모 칼로리를 각각 합산
+	        String sql = "select log_date, "
+	                   + "sum(total_kcal) as total_kcal, "
+	                   + "sum(total_burned) as total_burned "
+	                   + "from ( "
+
+	                   // 식단 기록 조회
+	                   + "select trunc(meal_date) as log_date, "
+	                   + "total_kcal, "
+	                   + "0 as total_burned "
+	                   + "from v_daily_meal_sum "
+	                   + "where user_id = ? "
+	                   + "and meal_date >= trunc(sysdate) - 6 "
+	                   + "and meal_date < trunc(sysdate) + 1 "
+
+	                   // 식단과 운동 조회 결과 통합
+	                   + "union all "
+
+	                   // 운동 기록 조회
+	                   + "select trunc(exercise_date) as log_date, "
+	                   + "0 as total_kcal, "
+	                   + "total_burned "
+	                   + "from v_daily_exercise_sum "
+	                   + "where user_id = ? "
+	                   + "and exercise_date >= trunc(sysdate) - 6 "
+	                   + "and exercise_date < trunc(sysdate) + 1 "
+
+	                   // 날짜별 칼로리 합산 및 정렬
+	                   + ") "
+	                   + "group by log_date "
+	                   + "order by log_date asc";
+	        
+	        ps = conn.prepareStatement(sql);
+	        
+	        ps.setInt(1, user_id);
+	        ps.setInt(2, user_id);
+	        rs = ps.executeQuery();
+	        
+	        while(rs.next()) {
+	        	HealthStatsDto dto = new HealthStatsDto();
+	        	
+	        	dto.setUser_id(user_id);
+	        	dto.setLog_date(rs.getDate("log_date").toString());
+	        	dto.setTotal_kcal(rs.getDouble("total_kcal"));
+	        	dto.setTotal_burned(rs.getDouble("total_burned"));
+	        	
+	        	lists.add(dto);
+	        }
+		}catch(SQLException e) {
+
+	       
+	        e.printStackTrace();
+
+	    } finally {
+
+	        try {
+	            if(rs != null) {
+	                rs.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+
+	        
+	        try {
+	            if(ps != null) {
+	                ps.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+
+	        
+	        try {
+	            if(conn != null) {
+	                conn.close();
+	            }
+	        } catch(SQLException e) {
+	            e.printStackTrace();
+	        }
+	    }
+
+	   
+	    return lists;
+	}
 }

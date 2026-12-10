@@ -405,6 +405,37 @@ a {
     margin: 0;
 }
 
+/* 캘린더 제목 및 통계 버튼 영역 */
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+/* 기존 제목의 하단 여백 제거 */
+.calendar-header .page-title {
+    margin-bottom: 0;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 540px) {
+
+    .calendar-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .calendar-header .btn {
+        width: 100%;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+}
+
 @media (max-width: 900px) {
 
     .feature-grid {
