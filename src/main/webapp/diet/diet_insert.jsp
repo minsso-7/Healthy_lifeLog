@@ -1,3 +1,4 @@
+
 <%@page import="diet.MealDTO"%>
 <%@page import="diet.MealDAO"%>
 <%@page import="diet.FoodDTO"%>
@@ -5,7 +6,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ include file="../top.jsp" %>
- 
+
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -19,31 +20,50 @@
     }
 
     boolean result = false;
+    boolean invalidDate = false;
 
     // 식단 기록 저장 처리
     if(request.getMethod().equals("POST")) {
 
-        MealDTO meal = new MealDTO();
+        String mealDate = request.getParameter("meal_date");
 
-        meal.setUser_id(userId);
-        meal.setFood_id(Integer.parseInt(request.getParameter("food_id")));
-        meal.setMeal_date(request.getParameter("meal_date"));
-        meal.setMeal_type(request.getParameter("meal_type"));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate selectedDate = null;
 
-        meal.setIntake_ratio(
-            Double.parseDouble(request.getParameter("intake_ratio"))
-        );
+        try {
+            selectedDate = java.time.LocalDate.parse(mealDate);
+        } catch(Exception e) {
+            selectedDate = null;
+        }
 
-        // 업로드한 사진 경로 저장
-        meal.setMeal_img((String)session.getAttribute("meal_img"));
+        // 날짜가 잘못되었거나 오늘 이후라면 저장하지 않음
+        if(selectedDate == null || selectedDate.isAfter(today)) {
 
-        MealDAO mealDao = MealDAO.getInstance();
+            invalidDate = true;
 
-        int cnt = mealDao.insertMeal(meal);
+        } else {
 
-        if(cnt > 0) {
-            result = true;
-            session.removeAttribute("meal_img");
+            MealDTO meal = new MealDTO();
+
+            meal.setUser_id(userId);
+            meal.setFood_id(Integer.parseInt(request.getParameter("food_id")));
+            meal.setMeal_date(mealDate);
+            meal.setMeal_type(request.getParameter("meal_type"));
+
+            meal.setIntake_ratio(
+                Double.parseDouble(request.getParameter("intake_ratio"))
+            );
+
+            // 업로드한 사진 경로 저장
+            meal.setMeal_img((String)session.getAttribute("meal_img"));
+
+            MealDAO mealDao = MealDAO.getInstance();
+            int cnt = mealDao.insertMeal(meal);
+
+            if(cnt > 0) {
+                result = true;
+                session.removeAttribute("meal_img");
+            }
         }
     }
 %>
@@ -93,9 +113,12 @@
 
         if(mealImg != null) {
     %>
+
         <p>사진 업로드 완료!</p>
+
         <img src="<%= ctx %>/<%= mealImg %>"
              width="200">
+
     <%
         }
     %>
@@ -110,7 +133,8 @@
 
         <p>
             식단 날짜 :
-            <input type="date" name="meal_date" required>
+            <input type="date" name="meal_date"
+                   max="<%= java.time.LocalDate.now() %>" required>
         </p>
 
         <p>
@@ -156,6 +180,13 @@
             location.href = "diet_list.jsp";
         </script>
 
+    <% } else if(invalidDate) { %>
+
+        <script>
+            alert("오늘 이후의 날짜는 식단 기록할 수 없습니다.");
+            history.back();
+        </script>
+
     <% } else { %>
 
         <script>
@@ -170,4 +201,3 @@
 %>
 
 <%@ include file="../bottom.jsp" %>
-```
