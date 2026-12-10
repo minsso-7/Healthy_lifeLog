@@ -4,6 +4,8 @@
 <%@page import="admin.NotificationDTO"%>
 <%@page import="admin.ReminderDAO"%>
 <%@page import="admin.NotificationDAO"%>
+<%@page import="admin.AdminDAO"%>
+<%@page import="board.PostDto"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%--
 	내 알림 목록 - 로그인한 회원 누구나 (관리자 전용 아님)
@@ -16,6 +18,19 @@
 			return "";
 		}
 		return str.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+	}
+
+	// 공지 알림이면 그 공지 가져오기. 공지 주소가 아니거나 지워진 공지면 null.
+	PostDto getNoticeOf(NotificationDTO dto) {
+		if(!"NOTICE".equals(dto.getNotiType()) || dto.getTargetUrl() == null
+				|| !dto.getTargetUrl().startsWith(AdminDAO.NOTICE_URL)) {
+			return null;
+		}
+		String postId = dto.getTargetUrl().substring(AdminDAO.NOTICE_URL.length());
+		if(!postId.matches("\\d{1,9}")) {
+			return null;
+		}
+		return AdminDAO.getInstance().getNotice(Integer.parseInt(postId));
 	}
 
 	// noti_type 을 화면용 이름으로 바꾸기.
@@ -134,9 +149,26 @@
 <%
 	
 		for(NotificationDTO dto : notiList) {
+			String readUrl = "noti_read.jsp?notiId=" + dto.getNotiId() + "&pageNum=" + currentPage + "&type=" + type;
+			PostDto notice = getNoticeOf(dto); // 공지 알림이면 팝업으로 보여줄 공지.
 %>
 		<li class="noti-item <%= dto.getIsRead() == 0 ? "unread" : "" %>">
-			<a href="noti_read.jsp?notiId=<%= dto.getNotiId() %>&pageNum=<%= currentPage %>&type=<%= type %>">
+<%
+			if(notice != null) {
+				// 공지는 바로 이동하지 않고 팝업 띄우기. 팝업 내용은 숨겨 둔 div 에서 꺼내 쓰기.
+%>
+			<div id="notice-<%= dto.getNotiId() %>" class="notice-data" style="display: none;">
+				<span class="notice-data-subject"><%= escapeHtml(notice.getSubject()) %></span>
+				<span class="notice-data-content"><%= escapeHtml(notice.getContent()) %></span>
+			</div>
+			<a href="<%= readUrl %>" onclick="return openNotice(<%= dto.getNotiId() %>, <%= dto.getIsRead() %>, '<%= readUrl %>');">
+<%
+			} else {
+%>
+			<a href="<%= readUrl %>">
+<%
+			}
+%>
 				<span class="noti-type type-<%= dto.getNotiType() %>"><%= getTypeName(dto.getNotiType()) %></span>
 				<span class="noti-msg"><%= escapeHtml(dto.getMessage()) %></span>
 				<span class="noti-date"><%= getTimeAgo(dto.getRegDate()) %></span>
@@ -197,5 +229,50 @@
 	}// if
 %>
 </div>
+
+<%-- 공지 팝업. 공지 알림 누르면 열기. --%>
+<div id="noticeModal" class="notice-modal" onclick="if(event.target == this) closeNotice();">
+	<div class="notice-modal-box">
+		<span class="notice-modal-label">공지사항</span>
+		<h3 id="noticeModalSubject" class="notice-modal-subject"></h3>
+		<div id="noticeModalContent" class="notice-modal-content"></div>
+		<div class="notice-modal-buttons">
+			<button type="button" class="btn btn-outline" onclick="closeNotice();">닫기</button>
+			<a id="noticeModalGo" href="#" class="btn btn-primary">공지로 이동</a>
+		</div>
+	</div>
+</div>
+
+<script type="text/javascript">
+	var noticeReadUrl = ""; // 지금 열린 공지 알림의 읽음 처리 주소.
+	var noticeUnread = false;
+
+	// 공지 팝업 열기. 링크 이동은 막기(false).
+	function openNotice(notiId, isRead, readUrl) {
+		var data = document.getElementById("notice-" + notiId);
+		document.getElementById("noticeModalSubject").innerHTML = data.querySelector(".notice-data-subject").innerHTML;
+		document.getElementById("noticeModalContent").innerHTML = data.querySelector(".notice-data-content").innerHTML;
+		document.getElementById("noticeModalGo").href = readUrl; // 공지로 이동 = 읽음 처리 후 공지 글로.
+		noticeReadUrl = readUrl;
+		noticeUnread = (isRead == 0);
+		document.getElementById("noticeModal").classList.add("show");
+		return false;
+	}
+
+	// 닫기. 안 읽은 알림이면 읽음 처리하고 목록으로 돌아오기.
+	function closeNotice() {
+		document.getElementById("noticeModal").classList.remove("show");
+		if(noticeUnread) {
+			location.href = noticeReadUrl + "&stay=1";
+		}
+	}
+
+	// ESC 눌러도 닫기.
+	document.addEventListener("keydown", function(e) {
+		if(e.key == "Escape" && document.getElementById("noticeModal").classList.contains("show")) {
+			closeNotice();
+		}
+	});
+</script>
 
 <%@ include file="/bottom.jsp" %>
