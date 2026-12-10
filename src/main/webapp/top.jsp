@@ -42,7 +42,7 @@
                     <span class="welcome-msg">
                         <strong><%= nickname %></strong>님
                         <% if ("COACH".equals(role)) { %>
-                            <small style="color: #16a34a; font-weight: bold;">[코치]</small>
+                            <a href="<%= ctx %>/admin/exercise_master_list.jsp" title="운동·음식 정보 관리"><small style="color: #16a34a; font-weight: bold;">[코치]</small></a>
                         <% } %>
                     </span>
                     <a href="<%= ctx %>/user/mypage.jsp">마이페이지</a>
