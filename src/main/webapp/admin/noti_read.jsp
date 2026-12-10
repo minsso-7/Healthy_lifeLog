@@ -4,6 +4,7 @@
 <%--
 	알림 1개 클릭 - 읽음 처리 후 target_url 로 이동
 	noti_read.jsp?notiId=알림번호&pageNum=목록페이지
+	stay=1 이면 이동 안 하고 목록으로 (공지 팝업 닫기 버튼)
 --%>
 <%
 	Integer notiLoginId = (Integer) session.getAttribute("userId");
@@ -50,6 +51,12 @@
 	}
 
 	ndao.readNoti(notiId, notiLoginId);
+
+	// 공지 팝업에서 닫기 누른 경우. 읽음만 하고 목록으로.
+	if("1".equals(request.getParameter("stay"))) {
+		response.sendRedirect("noti_list.jsp?type=" + type + "&pageNum=" + pageNum);
+		return;
+	}
 
 	// target_url 이 "/" 로 시작하면 ctx 붙여서 이동. 없으면 목록으로 이동.
 	// "//" 로 시작하는 주소는 다른 사이트로 나가는 것 방지.
