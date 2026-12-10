@@ -1,3 +1,4 @@
+
 package diet;
 
 import java.io.BufferedReader;
@@ -12,169 +13,146 @@ import java.util.regex.Pattern;
 
 public class FoodApi {
 
-    // 공공데이터포털에서 발급받은 일반 인증키 입력
-	private static final String SERVICE_KEY =
-	        System.getenv("FOOD_API_KEY");
-    public String searchFood(String foodName) {
+    private static final String SERVICE_KEY =
+            System.getenv("FOOD_API_KEY");
 
-        HttpURLConnection conn = null;
-        BufferedReader br = null;
+    public String searchFood(String foodName) throws Exception {
 
-        try {
-
-            String encodedName = URLEncoder.encode(
-                foodName, StandardCharsets.UTF_8
-            );
-
-            String encodedKey = URLEncoder.encode(
-                SERVICE_KEY, StandardCharsets.UTF_8
-            );
-
-            String urlStr =
-                "https://apis.data.go.kr/1471000/FoodNtrCpntDbInfo03/getFoodNtrCpntDbInq03"
-                + "?serviceKey=" + encodedKey
-                + "&pageNo=1"
-                + "&numOfRows=5"
-                + "&type=json"
-                + "&FOOD_NM_KR=" + encodedName;
-
-            URL url = new URL(urlStr);
-
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
-
-            int responseCode = conn.getResponseCode();
-
-            if(responseCode == 200) {
-                br = new BufferedReader(
-                    new InputStreamReader(
-                        conn.getInputStream(),
-                        StandardCharsets.UTF_8
-                    )
-                );
-            } else {
-                br = new BufferedReader(
-                    new InputStreamReader(
-                        conn.getErrorStream(),
-                        StandardCharsets.UTF_8
-                    )
-                );
-            }
-
-            StringBuilder result = new StringBuilder();
-            String line;
-
-            while((line = br.readLine()) != null) {
-                result.append(line);
-            }
-
-            return result.toString();
-
-        } catch(Exception e) {
-            e.printStackTrace();
-            return "API 요청 실패: " + e.getMessage();
-
-        } finally {
-
-            try {
-                if(br != null) 
-                	br.close();
-            } catch(Exception e) {
-                e.printStackTrace();
-            }
-
-            if(conn != null) {
-                conn.disconnect();
-            }
+        if(SERVICE_KEY == null || SERVICE_KEY.equals("")) {
+            throw new Exception("FOOD_API_KEY 환경 변수가 설정되지 않았습니다.");
         }
+
+        String encodedKey = URLEncoder.encode(
+                SERVICE_KEY, StandardCharsets.UTF_8.toString());
+
+        String encodedName = URLEncoder.encode(
+                foodName, StandardCharsets.UTF_8.toString());
+
+        String apiUrl =
+            "https://apis.data.go.kr/1471000/FoodNtrCpntDbInfo03/getFoodNtrCpntDbInq03"
+            + "?serviceKey=" + encodedKey
+            + "&pageNo=1"
+            + "&numOfRows=5"
+            + "&type=json"
+            + "&FOOD_NM_KR=" + encodedName;
+
+        URL url = new URL(apiUrl);
+
+        HttpURLConnection conn =
+                (HttpURLConnection) url.openConnection();
+
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(10000);
+
+        BufferedReader br = new BufferedReader(
+                new InputStreamReader(
+                        conn.getInputStream(), StandardCharsets.UTF_8));
+
+        StringBuilder sb = new StringBuilder();
+
+        String line;
+
+        while((line = br.readLine()) != null) {
+            sb.append(line);
+        }
+
+        br.close();
+        conn.disconnect();
+
+        return sb.toString();
     }
- // JSON에서 음식 목록 추출
+
     public ArrayList<FoodDTO> parseFoodList(String json) {
 
-        ArrayList<FoodDTO> foodList = new ArrayList<>();
+        ArrayList<FoodDTO> foodList = new ArrayList<FoodDTO>();
 
-        // JSON 안의 음식 정보 객체 찾기
-        Pattern itemPattern = Pattern.compile("\\{[^{}]*\\}");
+        Pattern itemPattern = Pattern.compile(
+                "\"items\"\\s*:\\s*\\[(.*?)\\]",
+                Pattern.DOTALL);
+
         Matcher itemMatcher = itemPattern.matcher(json);
 
-        while(itemMatcher.find()) {
+        if(!itemMatcher.find()) {
+            return foodList;
+        }
 
-            String item = itemMatcher.group();
+        String items = itemMatcher.group(1);
 
-            // 음식 코드가 있는 객체만 처리
-            String foodCode = getValue(item, "FOOD_CD");
+        Pattern objectPattern = Pattern.compile(
+                "\\{(.*?)\\}",
+                Pattern.DOTALL);
 
-            if(foodCode == null) {
-                continue;
-            }
+        Matcher objectMatcher = objectPattern.matcher(items);
+
+        while(objectMatcher.find()) {
+
+            String item = objectMatcher.group(1);
 
             FoodDTO dto = new FoodDTO();
 
-            dto.setApi_food_code(foodCode);
+            dto.setApi_food_code(getValue(item, "FOOD_CD"));
             dto.setFood_name(getValue(item, "FOOD_NM_KR"));
 
-            String servingSize = getValue(item, "SERVING_SIZE");
-            dto.setServing_size(parseIntValue(servingSize));
+            dto.setServing_size(
+                    parseIntValue(getValue(item, "SERVING_SIZE")));
 
-            dto.setCalories(parseDoubleValue(getValue(item, "AMT_NUM1")));
-            dto.setProtein(parseDoubleValue(getValue(item, "AMT_NUM3")));
-            dto.setFat(parseDoubleValue(getValue(item, "AMT_NUM4")));
-            dto.setCarbs(parseDoubleValue(getValue(item, "AMT_NUM6")));
+            dto.setCalories(
+                    parseDoubleValue(getValue(item, "AMT_NUM1")));
 
-            foodList.add(dto);
+            dto.setProtein(
+                    parseDoubleValue(getValue(item, "AMT_NUM3")));
+
+            dto.setFat(
+                    parseDoubleValue(getValue(item, "AMT_NUM4")));
+
+            dto.setCarbs(
+                    parseDoubleValue(getValue(item, "AMT_NUM6")));
+
+            if(dto.getApi_food_code() != null
+                    && !dto.getApi_food_code().equals("")) {
+
+                foodList.add(dto);
+            }
         }
 
         return foodList;
     }
 
-
-    // JSON에서 특정 항목의 값 추출
     private String getValue(String json, String key) {
 
         Pattern pattern = Pattern.compile(
-            "\"" + key + "\"\\s*:\\s*\"?([^\",}]*)\"?"
-        );
+                "\"" + key + "\"\\s*:\\s*(?:\"([^\"]*)\"|([^,}\\s]+))");
 
         Matcher matcher = pattern.matcher(json);
 
         if(matcher.find()) {
-            String value = matcher.group(1);
 
-            if(value.equals("null")) {
-                return null;
+            if(matcher.group(1) != null) {
+                return matcher.group(1);
             }
 
-            return value;
+            return matcher.group(2);
         }
 
-        return null;
+        return "";
     }
 
-    // 숫자 변환
     private double parseDoubleValue(String value) {
 
-        if(value == null || value.equals("")) {
+        try {
+            return Double.parseDouble(value);
+        } catch(Exception e) {
             return 0;
         }
-
-        return Double.parseDouble(value.replace(",", ""));
     }
 
-    // 정수 변환
     private int parseIntValue(String value) {
 
-        if(value == null || value.equals("")) {
+        try {
+            return Integer.parseInt(value.replaceAll("[^0-9]", ""));
+        } catch(Exception e) {
             return 0;
         }
-
-        String number = value.replaceAll("[^0-9]", "");
-
-        if(number.equals("")) {
-            return 0;
-        }
-
-        return Integer.parseInt(number);
     }
 }
