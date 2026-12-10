@@ -273,6 +273,26 @@ public class usersDao {
 			pstmt.setInt(12, udto.getUser_id());
 
 			cnt = pstmt.executeUpdate();
+			pstmt.close(); // 다음 쿼리 실행 전 기존 pstmt 정리
+			pstmt = null;
+
+			// 일일 체중 동기화: 회원 정보 수정 성공 + 현재 체중이 0보다 클 때 오늘 날짜 기록 반영
+			// 일일 체중 동기화 (PK 컬럼명: health_log_id 반영)
+						if (cnt > 0 && udto.getCurrent_weight() > 0) {
+							String syncSql = "MERGE INTO daily_health_logs d "
+										   + "USING (SELECT ? AS user_id, TRUNC(SYSDATE) AS log_date, ? AS weight FROM DUAL) src "
+										   + "ON (d.user_id = src.user_id AND TRUNC(d.log_date) = src.log_date) "
+										   + "WHEN MATCHED THEN "
+										   + "  UPDATE SET d.weight = src.weight "
+										   + "WHEN NOT MATCHED THEN "
+										   + "  INSERT (health_log_id, user_id, log_date, weight) "
+										   + "  VALUES (daily_health_logs_seq.NEXTVAL, src.user_id, src.log_date, src.weight)";
+
+							pstmt = conn.prepareStatement(syncSql);
+							pstmt.setInt(1, udto.getUser_id());
+							pstmt.setDouble(2, udto.getCurrent_weight());
+							pstmt.executeUpdate();
+						}
 		} catch (SQLException e) {
 			if (e.getErrorCode() == 1) {
 				cnt = -2;
