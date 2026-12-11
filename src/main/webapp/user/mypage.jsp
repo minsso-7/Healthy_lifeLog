@@ -97,12 +97,6 @@
 				<input type="radio" name="gender" value="F" <%= ("F".equals(gender) || "여".equals(gender)) ? "checked" : "" %>> 여
 			</label>
 		</div>
-
-		<div class="form-row">
-			<label>프로필 이미지 경로 (선택)</label>
-			<input type="file" name="profile_img" value="<%= udto.getProfile_img() != null ? udto.getProfile_img() : "" %>" placeholder="이미지 URL 또는 경로 입력 (비워두면 기본 이미지)">
-		</div>
-
 		<div class="form-row">
 			<label>건강 리포트 공개 설정</label>
 			<label style="display:inline-block; font-weight:normal; margin-right:16px;">

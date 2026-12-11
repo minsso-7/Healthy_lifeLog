@@ -301,6 +301,155 @@ a.admin-btn {
     text-align: left;
 }
 
+/* 대시보드 차트 (2 열) */
+.admin-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-chart {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.admin-chart h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 12px;
+}
+
+.admin-chart canvas {
+    max-height: 240px;
+}
+
+/* 가입자, 접속자 차트 기간 7일 / 30일 */
+.admin-chart-period {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 4px 0 10px;
+}
+
+.admin-chart-period button {
+    padding: 5px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 16px;
+    background: #ffffff;
+    font-size: 13px;
+    color: #4b5563;
+    cursor: pointer;
+}
+
+.admin-chart-period button.on {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: #ffffff;
+}
+
+/* 차트 칸 누르면 크게 보기 */
+.admin-chart.zoomable {
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.admin-chart.zoomable:hover {
+    border-color: #16a34a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.admin-chart.zoomable h3::after {
+    content: "크게 보기";
+    float: right;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9ca3af;
+}
+
+.chart-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.chart-modal.show {
+    display: flex;
+}
+
+.chart-modal-box {
+    width: min(1000px, 92vw);
+    padding: 20px 24px 24px;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.chart-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.chart-modal-head h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.chart-modal-head button {
+    padding: 6px 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.chart-modal-body {
+    position: relative;
+    height: 60vh;
+}
+
+.admin-chart-empty {
+    padding: 60px 0;
+    text-align: center;
+    font-size: 14px;
+    color: #9ca3af;
+}
+
+/* 운동·음식 정보 관리 */
+.master-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    margin-left: 4px;
+    border-radius: 4px;
+    background-color: #eff6ff;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.master-used {
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+.master-form {
+    max-width: 560px;
+}
+
+.master-form .form-row2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
 /* 화면이 좁으면 사이드바를 위쪽 가로 메뉴로 */
 @media (max-width: 768px) {
     .admin-wrap {
@@ -324,5 +473,8 @@ a.admin-btn {
     .admin-sidebar a.admin-sidebar-home {
         margin-top: 0;
         border-top: none;
+    }
+    .admin-charts {
+        grid-template-columns: 1fr;
     }
 }

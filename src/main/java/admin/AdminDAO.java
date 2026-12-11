@@ -4,7 +4,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
 
 import javax.naming.Context;
 import javax.naming.InitialContext;
@@ -784,5 +787,153 @@ public class AdminDAO {
 		}
 		return cnt;
 	}// restoreReport
+
+	// ===================== 대시보드 차트 (admin_main.jsp) =====================
+
+	// 최근 days 일 날짜별 개수. 기록 없는 날은 0 으로 채우기.
+	// sql 은 "날짜(yyyy-mm-dd) d, 개수 cnt" 를 돌려주고 시작 날짜 ? 하나를 받는 쿼리.
+	private LinkedHashMap<String, Integer> getDailyCount(String sql, int days) {
+		LinkedHashMap<String, Integer> map = new LinkedHashMap<String, Integer>();
+		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+		Calendar cal = Calendar.getInstance();
+		cal.add(Calendar.DATE, -(days - 1));
+		String startDate = sdf.format(cal.getTime());
+		for(int i = 0; i < days; i++) {
+			map.put(sdf.format(cal.getTime()), 0); // 오래된 날부터 0 넣어 두기.
+			cal.add(Calendar.DATE, 1);
+		}
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, startDate);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				if(map.containsKey(rs.getString("d"))) {
+					map.put(rs.getString("d"), rs.getInt("cnt"));
+				}
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return map;
+	}// getDailyCount
+
+	// 최근 days 일 날짜별 신규 가입자 수
+	public LinkedHashMap<String, Integer> getDailyJoin(int days) {
+		return getDailyCount("select to_char(reg_date, 'yyyy-mm-dd') as d, count(*) as cnt from users "
+				+ "where reg_date >= to_date(?, 'yyyy-mm-dd') group by to_char(reg_date, 'yyyy-mm-dd')", days);
+	}
+
+	// 최근 days 일 날짜별 접속자 수 (같은 날 여러 번 로그인해도 1명)
+	public LinkedHashMap<String, Integer> getDailyVisit(int days) {
+		return getDailyCount("select to_char(login_date, 'yyyy-mm-dd') as d, count(distinct user_id) as cnt from access_logs "
+				+ "where login_date >= to_date(?, 'yyyy-mm-dd') group by to_char(login_date, 'yyyy-mm-dd')", days);
+	}
+
+	// 운동 기록이 많은 종목 TOP n. 종목 이름 -> 기록 수
+	public LinkedHashMap<String, Integer> getTopExercise(int n) {
+		LinkedHashMap<String, Integer> map = new LinkedHashMap<String, Integer>();
+		String sql = "select exercise_name, cnt from (select m.exercise_name, count(*) as cnt "
+				+ "from exercise_logs e join exercise_master m on e.exercise_id = m.exercise_id "
+				+ "group by m.exercise_name order by cnt desc, m.exercise_name) where rownum <= ?";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setInt(1, n);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				map.put(rs.getString("exercise_name"), rs.getInt("cnt"));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return map;
+	}// getTopExercise
+
+	// 최근 days 일 시간대별 접속 수. 0시 ~ 23시 -> 로그인 횟수
+	public LinkedHashMap<String, Integer> getHourlyVisit(int days) {
+		LinkedHashMap<String, Integer> map = new LinkedHashMap<String, Integer>();
+		for(int i = 0; i < 24; i++) {
+			map.put(i + "시", 0); // 기록 없는 시간도 0 으로 보이게.
+		}
+		Calendar cal = Calendar.getInstance();
+		cal.add(Calendar.DATE, -(days - 1));
+		String startDate = new SimpleDateFormat("yyyy-MM-dd").format(cal.getTime());
+		String sql = "select to_char(login_date, 'HH24') as h, count(*) as cnt from access_logs "
+				+ "where login_date >= to_date(?, 'yyyy-mm-dd') group by to_char(login_date, 'HH24')";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, startDate);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				map.put(Integer.parseInt(rs.getString("h")) + "시", rs.getInt("cnt")); // 09 -> 9시
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return map;
+	}// getHourlyVisit
+
+	// 회원 구성. 일반 회원 / 코치 / 관리자 / 정지 -> 인원. 탈퇴 회원 제외.
+	public LinkedHashMap<String, Integer> getMemberComposition() {
+		LinkedHashMap<String, Integer> map = new LinkedHashMap<String, Integer>();
+		map.put("일반 회원", 0);
+		map.put("코치", 0);
+		map.put("관리자", 0);
+		map.put("정지", 0);
+		String sql = "select case when status = 'BANNED' then 'BANNED' else role end as k, count(*) as cnt "
+				+ "from users where status != 'WITHDRAWN' "
+				+ "group by case when status = 'BANNED' then 'BANNED' else role end";
+
+		try {
+			pstmt = conn.prepareStatement(sql);
+			rs = pstmt.executeQuery();
+			while(rs.next()) {
+				String k = rs.getString("k");
+				String name = k.equals("BANNED") ? "정지" : k.equals("COACH") ? "코치" : k.equals("ADMIN") ? "관리자" : "일반 회원";
+				map.put(name, rs.getInt("cnt"));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return map;
+	}// getMemberComposition
 
 }
