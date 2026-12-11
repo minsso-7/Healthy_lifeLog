@@ -1,3 +1,4 @@
+
 <%@page import="diet.*"%>
 <%@page import="java.util.*"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -20,7 +21,7 @@
 
         // 공공데이터 API 검색
         String json = api.searchFood(foodName);
- 
+
         // JSON 데이터를 FoodDTO 목록으로 변환
         ArrayList<FoodDTO> foodList = api.parseFoodList(json);
 
@@ -54,7 +55,7 @@
 
     <p><%= message %></p>
 
-    <p>검색어 : <%= foodName %></p>
+    <p>검색어 : <%= foodName == null ? "" : foodName %></p>
 
     <p>API 검색 결과 : <%= totalCount %>개</p>
 
@@ -62,7 +63,23 @@
 
     <p>이미 저장된 음식은 중복 저장하지 않습니다.</p>
 
-    <a href="diet_list.jsp">식단 페이지로 돌아가기</a>
+    <!-- 팝업 닫기 버튼 -->
+    <button type="button" onclick="closeFoodPopup()">
+        팝업 닫기
+    </button>
+
+    <script>
+    function closeFoodPopup() {
+
+        // 부모 페이지 새로고침
+        if(window.opener && !window.opener.closed) {
+            window.opener.location.reload();
+        }
+
+        // 현재 팝업 닫기
+        window.close();
+    }
+    </script>
 
 </body>
 </html>
