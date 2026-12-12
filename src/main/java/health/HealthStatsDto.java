@@ -21,6 +21,27 @@ public class HealthStatsDto {
 	private boolean has_health;
 	private boolean has_meal;
 	private boolean has_exercise;
+	
+	//운동 랭킹에 필요한 필드
+	private String nickname;
+	private int ranking;
+	
+	public String getNickname() {
+	    return nickname;
+	}
+
+	public void setNickname(String nickname) {
+	    this.nickname = nickname;
+	}
+
+	public int getRanking() {
+	    return ranking;
+	}
+
+	public void setRanking(int ranking) {
+	    this.ranking = ranking;
+	}
+	
 	public int getUser_id() {
 		return user_id;
 	}
