@@ -21,10 +21,12 @@
 
 	if (user_id <= 0) {
 %>
+
 <script type="text/javascript">
 	alert("로그인이 필요합니다.");
 	location.href = "post_list.jsp";
 </script>
+
 <%
 		return;
 	}
@@ -58,10 +60,12 @@
 			}
 		}
 %>
+
 <script type="text/javascript">
 	alert("삭제되었습니다.");
 	location.href = "post_list.jsp";
 </script>
+
 <%
 	} else {
 %>
