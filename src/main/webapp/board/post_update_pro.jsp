@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.io.*, java.util.*, java.net.URLEncoder" %>
 <%@ page import="com.oreilly.servlet.MultipartRequest, com.oreilly.servlet.multipart.DefaultFileRenamePolicy" %>
-<%@ page import="board.PostDto, board.PostDao" %>
+<%@ page import="board.PostDto, board.PostDao, board.ReactionDao" %>
 
 <%!
 	private String resolveUserRole(HttpSession session) {
@@ -94,6 +94,41 @@
 
 	String targetCategory = !newCategory.isEmpty() ? newCategory : category;
 
+	if (postId <= 0 || subject.isEmpty()) {
+%>
+<script>
+	alert("잘못된 요청이거나 제목이 비어 있습니다.");
+	history.back();
+</script>
+<%
+		return;
+	}
+
+	ReactionDao rdao = ReactionDao.getInstance();
+	int currentUserId = rdao.resolveUserId(session);
+
+	PostDao pdao = PostDao.getInstance();
+	PostDto origin = pdao.getPost(postId);
+	if (origin == null) {
+%>
+<script>
+	alert("존재하지 않는 게시글입니다.");
+	history.back();
+</script>
+<%
+		return;
+	}
+
+	if (currentUserId <= 0 || currentUserId != origin.getUser_id()) {
+%>
+<script>
+	alert("작성자만 게시글을 수정할 수 있습니다.");
+	history.back();
+</script>
+<%
+		return;
+	}
+
 	String userRole = resolveUserRole(session);
 	boolean canManageRestrictedCat = canWriteRestrictedCategory(userRole);
 	if (isRestrictedCategory(targetCategory) && !canManageRestrictedCat) {
@@ -106,17 +141,6 @@
 		return;
 	}
 
-	if (postId <= 0 || subject.isEmpty()) {
-%>
-<script>
-	alert("잘못된 요청이거나 제목이 비어 있습니다.");
-	history.back();
-</script>
-<%
-		return;
-	}
-
-	PostDao pdao = PostDao.getInstance();
 	PostDto dto = new PostDto();
 	dto.setPost_id(postId);
 	dto.setSubject(subject);

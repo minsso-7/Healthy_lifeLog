@@ -237,6 +237,10 @@
 		}
 	}
 
+	final boolean canEditDetail = (detail != null && currentUserId > 0 && currentUserId == detail.getUser_id());
+	final boolean unauthorizedEditAttempt = (detail != null && isEditMode && !canEditDetail);
+	final boolean showInlineEditForm = (detail != null && isEditMode && canEditDetail);
+
 	String writerNick = "";
 	String subject = "", content = "", imgName = "";
 	int likeCount = 0;
@@ -262,7 +266,7 @@
 			writerNick = rdao.getNicknameByUserId(detail.getUser_id());
 		}
 
-		if (!isEditMode) {
+		if (!showInlineEditForm) {
 			commentList = CommentDao.getInstance().getCommentsByPost(detail.getPost_id());
 			Map<Integer, String> rootNickMap = new HashMap<Integer, String>();
 			Map<Integer, List<CommentDto>> rawReplies = new LinkedHashMap<Integer, List<CommentDto>>();
@@ -336,6 +340,13 @@
 		}
 	}
 %>
+
+<% if (unauthorizedEditAttempt) { %>
+<script>
+	alert("작성자만 게시글을 수정할 수 있습니다.");
+	location.href = "<%= ctx %>/board/post_list.jsp?category=<%= escJs(category) %>&post_id=<%= detail.getPost_id() %>";
+</script>
+<% } %>
 
 <script>
 	var CAN_RESTRICTED_CAT = <%= canManageRestrictedCat ? "true" : "false" %>;
@@ -525,13 +536,16 @@
 						try { rowBlind = rdao.isPostBlinded(b.getPost_id()); } catch (Exception ignored) {}
 					}
 					int pid = b.getPost_id();
+					boolean isAuthor = (currentUserId > 0 && currentUserId == b.getUser_id());
 			%>
 				<div class="side_row">
 					<a href="<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= pid %>"
 					   class="<%= rowBlind ? "blind" : "" %>"
 					   <% if (rowBlind) { %>onclick="return onBlindedPostClick(event);"<% } %>><%= esc(b.getSubject()) %></a>
 					<div class="side_btns">
-						<button type="button" class="btn" onclick="location.href='<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= pid %>&edit=1'">수정</button>
+						<% if (isAuthor) { %>
+							<button type="button" class="btn" onclick="location.href='<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= pid %>&edit=1'">수정</button>
+						<% } %>
 						<button type="button" class="btn del" onclick="location.href='<%= ctx %>/board/post_delete.jsp?post_id=<%= pid %>&category=<%= esc(category) %>'">삭제</button>
 					</div>
 				</div>
@@ -541,10 +555,10 @@
 
 	<main class="col_center">
 		<div class="box panel_title">
-			<span><%= isEditMode && detail != null ? "글 수정" : "글 목록" %></span>
+			<span><%= showInlineEditForm ? "글 수정" : "글 목록" %></span>
 		</div>
 
-		<% if (detail != null && isEditMode) { %>
+		<% if (showInlineEditForm) { %>
 		<div class="box">
 			<form method="post" action="post_update_pro.jsp" enctype="multipart/form-data" class="inline_edit_wrap"
 			      onsubmit="return validateCategoryBeforeSubmit(this, 'new_category');">
