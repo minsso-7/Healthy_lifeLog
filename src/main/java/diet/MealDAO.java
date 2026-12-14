@@ -70,6 +70,60 @@ public class MealDAO {
 
 	    return cnt;
 	}
+	// 여러 음식 한 번에 저장
+	public synchronized int insertMeals(ArrayList<MealDTO> list) {
+
+	    if (conn == null || list == null || list.size() == 0) {
+	        return 0;
+	    }
+
+	    String sql = "INSERT INTO meal_logs "
+	               + "(meal_log_id, user_id, food_id, meal_date, meal_type, intake_ratio, meal_img) "
+	               + "VALUES (meal_logs_seq.NEXTVAL, ?, ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)";
+
+	    boolean originalAutoCommit = true;
+
+	    try {
+	        originalAutoCommit = conn.getAutoCommit();
+	        conn.setAutoCommit(false);
+
+	        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+	            for (MealDTO dto : list) {
+	                ps.setInt(1, dto.getUser_id());
+	                ps.setInt(2, dto.getFood_id());
+	                ps.setString(3, dto.getMeal_date());
+	                ps.setString(4, dto.getMeal_type());
+	                ps.setDouble(5, dto.getIntake_ratio());
+	                ps.setString(6, dto.getMeal_img());
+
+	                ps.addBatch();
+	            }
+
+	            ps.executeBatch();
+	            conn.commit();
+
+	            return list.size();
+	        }
+
+	    } catch (Exception e) {
+	        try {
+	            conn.rollback();
+	        } catch (Exception rollbackError) {
+	            rollbackError.printStackTrace();
+	        }
+
+	        e.printStackTrace();
+	        return 0;
+
+	    } finally {
+	        try {
+	            conn.setAutoCommit(originalAutoCommit);
+	        } catch (Exception e) {
+	            e.printStackTrace();
+	        }
+	    }
+	}
 	//날짜별 식단 기록 조회
 	public ArrayList<MealDTO> getMeallist(int user_id, String meal_date){
 	
