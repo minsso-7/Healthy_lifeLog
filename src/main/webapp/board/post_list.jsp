@@ -36,6 +36,7 @@
 		transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 	}
 	.btn_primary { background: #2e7d32; border-color: #2e7d32; color: #fff; padding: 6px 14px; font-size: 12px; }
+	.btn_secondary { background: #f8fafc; border-color: #cbd5e1; color: #334155; padding: 6px 14px; font-size: 12px; }
 	.btn_mini { padding: 3px 9px; font-size: 11px; font-weight: 600; color: #475569; }
 	.btn_mini:hover { background: #f8fafc; border-color: #cbd5e1; }
 	.btn_danger { color: #b91c1c; border-color: #fee2e2; background: #fffafa; }
@@ -53,7 +54,7 @@
 	.side_btns .btn { padding: 4px 8px; font-size: 11px; font-weight: 400; border: none; background: #f1f5f9; border-radius: 4px; }
 	.side_btns .del { color: #b91c1c; background: #fef2f2; }
 
-	.panel_title { padding: 12px 16px; font-size: 15px; font-weight: 700; color: #1e293b; }
+	.panel_title { padding: 12px 16px; font-size: 15px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between; }
 	.section { padding: 12px 16px; font-size: 13px; color: #334155; border-bottom: 1px solid #f1f5f9; }
 	.section:last-child { border-bottom: none; }
 	.feed_img { max-width: 100%; width: 360px; height: auto; border-radius: 6px; }
@@ -114,13 +115,52 @@
 	.ed_file_clr { border: none; background: none; color: #94a3b8; font-weight: 700; cursor: pointer; display: none; }
 	.ed_subj { width: calc(100% - 20px); margin: 10px 10px 0; border-color: #e2e8f0; }
 	.ed_area { width: 100%; min-height: 150px; padding: 10px; border: none; resize: none; outline: none; font-size: 13px; line-height: 1.5; font-family: inherit; box-sizing: border-box; }
-	.ed_foot { padding: 8px 10px 10px; }
+	.ed_foot { padding: 8px 10px 10px; display: flex; align-items: center; gap: 8px; }
+
+	.inline_edit_wrap { padding: 14px 16px; }
+	.inline_edit_row { margin-bottom: 10px; }
+	.inline_edit_label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+	.inline_edit_area { width: 100%; min-height: 220px; padding: 10px 12px; border: none; resize: vertical; outline: none; font-size: 14px; line-height: 1.6; font-family: inherit; box-sizing: border-box; }
+	.inline_edit_actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 </style>
 
 <%!
 	private String esc(String s) {
 		if (s == null) return "";
 		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+	}
+
+	private String escJs(String s) {
+		if (s == null) return "";
+		return s.replace("\\", "\\\\")
+				.replace("'", "\\'")
+				.replace("\"", "\\\"")
+				.replace("\r", "\\r")
+				.replace("\n", "\\n");
+	}
+
+	private String resolveUserRole(HttpSession session) {
+		if (session == null) return "";
+		String[] keys = {"role", "userRole", "memberRole", "user_role", "grade", "auth"};
+		for (String k : keys) {
+			Object val = session.getAttribute(k);
+			if (val != null && !val.toString().trim().isEmpty()) {
+				return val.toString().trim();
+			}
+		}
+		return "";
+	}
+
+	private boolean canWriteRestrictedCategory(String role) {
+		if (role == null) return false;
+		String r = role.trim().toUpperCase();
+		return "코치".equals(r) || "관리자".equals(r) || "COACH".equals(r) || "ADMIN".equals(r);
+	}
+
+	private boolean isRestrictedCategory(String cat) {
+		if (cat == null) return false;
+		String c = cat.trim().toUpperCase();
+		return "MAGAZINE".equals(c) || "NOTICE".equals(c);
 	}
 
 	private String formatInline(String line) {
@@ -170,6 +210,10 @@
 
 	String catParam = request.getParameter("category");
 	final String category = (catParam == null || catParam.trim().isEmpty()) ? "FREE" : catParam.trim().toUpperCase();
+	final boolean isEditMode = "1".equals(request.getParameter("edit"));
+
+	final String userRole = resolveUserRole(session);
+	final boolean canManageRestrictedCat = canWriteRestrictedCategory(userRole);
 
 	ReactionDao rdao = ReactionDao.getInstance();
 	final int currentUserId = rdao.resolveUserId(session);
@@ -218,83 +262,112 @@
 			writerNick = rdao.getNicknameByUserId(detail.getUser_id());
 		}
 
-		commentList = CommentDao.getInstance().getCommentsByPost(detail.getPost_id());
-		Map<Integer, String> rootNickMap = new HashMap<Integer, String>();
-		Map<Integer, List<CommentDto>> rawReplies = new LinkedHashMap<Integer, List<CommentDto>>();
+		if (!isEditMode) {
+			commentList = CommentDao.getInstance().getCommentsByPost(detail.getPost_id());
+			Map<Integer, String> rootNickMap = new HashMap<Integer, String>();
+			Map<Integer, List<CommentDto>> rawReplies = new LinkedHashMap<Integer, List<CommentDto>>();
 
-		for (CommentDto cmt : commentList) {
-			String raw = (cmt.getContent() != null) ? cmt.getContent().trim() : "";
-			if (!raw.startsWith("[#R:")) {
-				rootComments.add(cmt);
-				rootNickMap.put(cmt.getComment_id(), cmt.getNickname() != null ? cmt.getNickname().trim() : "");
-				repliesByRoot.putIfAbsent(cmt.getComment_id(), new ArrayList<CommentDto>());
+			for (CommentDto cmt : commentList) {
+				String raw = (cmt.getContent() != null) ? cmt.getContent().trim() : "";
+				if (!raw.startsWith("[#R:")) {
+					rootComments.add(cmt);
+					rootNickMap.put(cmt.getComment_id(), cmt.getNickname() != null ? cmt.getNickname().trim() : "");
+					repliesByRoot.putIfAbsent(cmt.getComment_id(), new ArrayList<CommentDto>());
+				}
 			}
-		}
 
-		for (CommentDto cmt : commentList) {
-			int cid = cmt.getComment_id();
-			String raw = (cmt.getContent() != null) ? cmt.getContent().trim() : "";
-			if (!raw.startsWith("[#R:")) continue;
-			int end = raw.indexOf("]");
-			if (end <= 4) continue;
+			for (CommentDto cmt : commentList) {
+				int cid = cmt.getComment_id();
+				String raw = (cmt.getContent() != null) ? cmt.getContent().trim() : "";
+				if (!raw.startsWith("[#R:")) continue;
+				int end = raw.indexOf("]");
+				if (end <= 4) continue;
 
-			String[] parts = raw.substring(4, end).split(":", 2);
-			int rootId = 0;
-			try { rootId = Integer.parseInt(parts[0].trim()); } catch (NumberFormatException ignored) {}
-			String targetNick = (parts.length > 1) ? parts[1].trim() : "";
-			String cleanBody = raw.substring(end + 1).trim();
+				String[] parts = raw.substring(4, end).split(":", 2);
+				int rootId = 0;
+				try { rootId = Integer.parseInt(parts[0].trim()); } catch (NumberFormatException ignored) {}
+				String targetNick = (parts.length > 1) ? parts[1].trim() : "";
+				String cleanBody = raw.substring(end + 1).trim();
 
-			if (repliesByRoot.containsKey(rootId)) {
-				rawReplies.computeIfAbsent(rootId, k -> new ArrayList<CommentDto>()).add(cmt);
-				mentionMap.put(cid, targetNick.isEmpty() ? "" : ("@" + targetNick));
-				bodyMap.put(cid, cleanBody);
-			} else {
-				cmt.setContent(cleanBody);
-				rootComments.add(cmt);
-				repliesByRoot.putIfAbsent(cid, new ArrayList<CommentDto>());
-			}
-		}
-
-		for (Map.Entry<Integer, List<CommentDto>> entry : rawReplies.entrySet()) {
-			int rootId = entry.getKey();
-			String rootNick = rootNickMap.getOrDefault(rootId, "");
-			List<CommentDto> direct = new ArrayList<CommentDto>();
-			Map<String, List<CommentDto>> nestedByNick = new HashMap<String, List<CommentDto>>();
-			Set<String> seenRootMention = new HashSet<String>();
-
-			for (CommentDto rep : entry.getValue()) {
-				int repId = rep.getComment_id();
-				String mStr = mentionMap.getOrDefault(repId, "");
-				String mNick = mStr.startsWith("@") ? mStr.substring(1).trim() : "";
-				boolean firstDirect = !mNick.isEmpty() && mNick.equals(rootNick) && !seenRootMention.contains(mNick);
-				if (firstDirect) {
-					seenRootMention.add(mNick);
-					direct.add(rep);
-					nestedMap.put(repId, false);
+				if (repliesByRoot.containsKey(rootId)) {
+					rawReplies.computeIfAbsent(rootId, k -> new ArrayList<CommentDto>()).add(cmt);
+					mentionMap.put(cid, targetNick.isEmpty() ? "" : ("@" + targetNick));
+					bodyMap.put(cid, cleanBody);
 				} else {
-					nestedByNick.computeIfAbsent(mNick.isEmpty() ? rootNick : mNick, k -> new ArrayList<CommentDto>()).add(rep);
-					nestedMap.put(repId, true);
+					cmt.setContent(cleanBody);
+					rootComments.add(cmt);
+					repliesByRoot.putIfAbsent(cid, new ArrayList<CommentDto>());
 				}
 			}
 
-			List<CommentDto> ordered = new ArrayList<CommentDto>();
-			for (CommentDto dRep : direct) {
-				ordered.add(dRep);
-				String dNick = (dRep.getNickname() != null) ? dRep.getNickname().trim() : "";
-				if (!dNick.isEmpty() && nestedByNick.containsKey(dNick)) {
-					ordered.addAll(nestedByNick.remove(dNick));
+			for (Map.Entry<Integer, List<CommentDto>> entry : rawReplies.entrySet()) {
+				int rootId = entry.getKey();
+				String rootNick = rootNickMap.getOrDefault(rootId, "");
+				List<CommentDto> direct = new ArrayList<CommentDto>();
+				Map<String, List<CommentDto>> nestedByNick = new HashMap<String, List<CommentDto>>();
+				Set<String> seenRootMention = new HashSet<String>();
+
+				for (CommentDto rep : entry.getValue()) {
+					int repId = rep.getComment_id();
+					String mStr = mentionMap.getOrDefault(repId, "");
+					String mNick = mStr.startsWith("@") ? mStr.substring(1).trim() : "";
+					boolean firstDirect = !mNick.isEmpty() && mNick.equals(rootNick) && !seenRootMention.contains(mNick);
+					if (firstDirect) {
+						seenRootMention.add(mNick);
+						direct.add(rep);
+						nestedMap.put(repId, false);
+					} else {
+						nestedByNick.computeIfAbsent(mNick.isEmpty() ? rootNick : mNick, k -> new ArrayList<CommentDto>()).add(rep);
+						nestedMap.put(repId, true);
+					}
 				}
+
+				List<CommentDto> ordered = new ArrayList<CommentDto>();
+				for (CommentDto dRep : direct) {
+					ordered.add(dRep);
+					String dNick = (dRep.getNickname() != null) ? dRep.getNickname().trim() : "";
+					if (!dNick.isEmpty() && nestedByNick.containsKey(dNick)) {
+						ordered.addAll(nestedByNick.remove(dNick));
+					}
+				}
+				for (List<CommentDto> rest : nestedByNick.values()) ordered.addAll(rest);
+				repliesByRoot.put(rootId, ordered);
 			}
-			for (List<CommentDto> rest : nestedByNick.values()) ordered.addAll(rest);
-			repliesByRoot.put(rootId, ordered);
 		}
 	}
 %>
 
 <script>
+	var CAN_RESTRICTED_CAT = <%= canManageRestrictedCat ? "true" : "false" %>;
+
+	function isRestrictedCat(cat) {
+		var c = (cat || "").toUpperCase();
+		return c === "MAGAZINE" || c === "NOTICE";
+	}
+
+	function onCategoryChange(selectEl) {
+		if (!selectEl) return;
+		if (isRestrictedCat(selectEl.value) && !CAN_RESTRICTED_CAT) {
+			alert("매거진과 공지는 코치 또는 관리자만 선택할 수 있습니다.");
+			selectEl.value = "FREE";
+		}
+	}
+
+	function validateCategoryBeforeSubmit(formEl, selectName) {
+		if (!formEl) return true;
+		var sel = formEl.querySelector("select[name='" + selectName + "']");
+		var cat = sel ? sel.value : "";
+		if (isRestrictedCat(cat) && !CAN_RESTRICTED_CAT) {
+			alert("매거진과 공지는 코치 또는 관리자만 작성·수정할 수 있습니다.");
+			if (sel) sel.value = "FREE";
+			return false;
+		}
+		return true;
+	}
+
 	function onBlindedPostClick(e) {
 		e.preventDefault();
-		alert("<%= BLIND_POST_MSG %>");
+		alert("<%= escJs(BLIND_POST_MSG) %>");
 		return false;
 	}
 
@@ -354,8 +427,9 @@
 		f.submit();
 	}
 
-	function wrapSel(pre, suf, fb) {
-		var ta = document.getElementById("edArea");
+	function wrapSelIn(areaId, pre, suf, fb) {
+		var ta = document.getElementById(areaId);
+		if (!ta) return;
 		var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
 		var sel = v.substring(s, e);
 		var ins = sel ? (pre + sel + suf) : (pre + fb + suf);
@@ -365,8 +439,9 @@
 		ta.setSelectionRange(pos, pos);
 	}
 
-	function insertLink() {
-		var ta = document.getElementById("edArea");
+	function insertLinkIn(areaId) {
+		var ta = document.getElementById(areaId);
+		if (!ta) return;
 		var url = prompt("삽입할 링크 URL을 입력하세요.", "https://");
 		if (!url || !url.trim()) return;
 		url = url.trim();
@@ -377,8 +452,9 @@
 		ta.setSelectionRange(s + md.length, s + md.length);
 	}
 
-	function prefixLines(pre, fb) {
-		var ta = document.getElementById("edArea");
+	function prefixLinesIn(areaId, pre, fb) {
+		var ta = document.getElementById(areaId);
+		if (!ta) return;
 		var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
 		if (s === e) {
 			var add = ((s > 0 && v.charAt(s - 1) !== "\n") ? "\n" : "") + pre + fb;
@@ -396,24 +472,28 @@
 		ta.setSelectionRange(ls, ls + upd.length);
 	}
 
-	function onFileChange(inp) {
-		var nameEl = document.getElementById("edFileName");
-		var clr = document.getElementById("edFileClr");
+	function onFileChangeIn(inp, nameId, clrId, emptyText) {
+		var nameEl = document.getElementById(nameId);
+		var clr = document.getElementById(clrId);
 		if (inp.files && inp.files.length > 0) {
 			nameEl.textContent = inp.files[0].name;
 			nameEl.classList.add("has_file");
 			clr.style.display = "inline-block";
 		} else {
-			clearFile();
+			clearFileIn(inp.id, nameId, clrId, emptyText);
 		}
 	}
 
-	function clearFile() {
-		document.getElementById("edFile").value = "";
-		var nameEl = document.getElementById("edFileName");
-		nameEl.textContent = "선택된 파일 없음";
-		nameEl.classList.remove("has_file");
-		document.getElementById("edFileClr").style.display = "none";
+	function clearFileIn(fileId, nameId, clrId, emptyText) {
+		var f = document.getElementById(fileId);
+		if (f) f.value = "";
+		var nameEl = document.getElementById(nameId);
+		if (nameEl) {
+			nameEl.textContent = emptyText || "선택된 파일 없음";
+			nameEl.classList.remove("has_file");
+		}
+		var clr = document.getElementById(clrId);
+		if (clr) clr.style.display = "none";
 	}
 </script>
 
@@ -447,12 +527,12 @@
 					int pid = b.getPost_id();
 			%>
 				<div class="side_row">
-					<a href="<%= ctx %>/board/post_list.jsp?category=<%= category %>&post_id=<%= pid %>"
+					<a href="<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= pid %>"
 					   class="<%= rowBlind ? "blind" : "" %>"
-					   <% if (rowBlind) { %>onclick="return onBlindedPostClick(event);"<% } %>><%= b.getSubject() %></a>
+					   <% if (rowBlind) { %>onclick="return onBlindedPostClick(event);"<% } %>><%= esc(b.getSubject()) %></a>
 					<div class="side_btns">
-						<button type="button" class="btn" onclick="location.href='<%= ctx %>/board/post_updateForm.jsp?post_id=<%= pid %>&category=<%= category %>'">수정</button>
-						<button type="button" class="btn del" onclick="location.href='<%= ctx %>/board/post_delete.jsp?post_id=<%= pid %>&category=<%= category %>'">삭제</button>
+						<button type="button" class="btn" onclick="location.href='<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= pid %>&edit=1'">수정</button>
+						<button type="button" class="btn del" onclick="location.href='<%= ctx %>/board/post_delete.jsp?post_id=<%= pid %>&category=<%= esc(category) %>'">삭제</button>
 					</div>
 				</div>
 			<% } } %>
@@ -460,21 +540,94 @@
 	</aside>
 
 	<main class="col_center">
-		<div class="box panel_title">글 목록</div>
-		<% if (detail != null) { %>
+		<div class="box panel_title">
+			<span><%= isEditMode && detail != null ? "글 수정" : "글 목록" %></span>
+		</div>
+
+		<% if (detail != null && isEditMode) { %>
 		<div class="box">
-			<div class="section"><b><%= writerNick %></b></div>
+			<form method="post" action="post_update_pro.jsp" enctype="multipart/form-data" class="inline_edit_wrap"
+			      onsubmit="return validateCategoryBeforeSubmit(this, 'new_category');">
+				<input type="hidden" name="post_id" value="<%= detail.getPost_id() %>">
+				<input type="hidden" name="category" value="<%= esc(category) %>">
+				<input type="hidden" name="existing_file_path" value="<%= esc(imgName) %>">
+
+				<div class="inline_edit_row">
+					<label class="inline_edit_label">카테고리</label>
+					<select name="new_category" class="inp" style="max-width:200px;" onchange="onCategoryChange(this);">
+						<%
+							String defaultEditCat = (!canManageRestrictedCat && isRestrictedCategory(category)) ? "FREE" : category;
+							for (String[] t : new String[][]{{"FREE","FREE"},{"CERT","CERT"},{"MAGAZINE","MAGAZINE"},{"NOTICE","공지"}}) {
+								boolean restricted = isRestrictedCategory(t[0]);
+								boolean disabledOpt = restricted && !canManageRestrictedCat;
+						%>
+							<option value="<%= t[0] %>"
+								<%= t[0].equals(defaultEditCat) ? "selected" : "" %>
+								<%= disabledOpt ? "disabled" : "" %>>
+								<%= t[1] %>
+							</option>
+						<% } %>
+					</select>
+				</div>
+
+				<div class="inline_edit_row">
+					<label class="inline_edit_label">제목</label>
+					<input type="text" name="subject" value="<%= esc(subject) %>" class="inp" required>
+				</div>
+
+				<div class="inline_edit_row">
+					<label class="inline_edit_label">내용</label>
+					<div class="ed_box">
+						<div class="ed_bar">
+							<button type="button" class="ed_tool" onclick="wrapSelIn('editArea','**','**','굵은 글씨')"><b>B</b></button>
+							<button type="button" class="ed_tool" onclick="wrapSelIn('editArea','*','*','기울인 글씨')"><i>I</i></button>
+							<button type="button" class="ed_tool" onclick="wrapSelIn('editArea','<u>','</u>','밑줄 글씨')"><u>U</u></button>
+							<button type="button" class="ed_tool" onclick="insertLinkIn('editArea')">🔗</button>
+							<button type="button" class="ed_tool" onclick="prefixLinesIn('editArea','> ','인용 문장')">≡</button>
+							<button type="button" class="ed_tool" onclick="prefixLinesIn('editArea','• ','항목 내용')">▤</button>
+						</div>
+						<div class="ed_attach">
+							<input type="file" name="pimage" id="editFile" accept="image/*" style="display:none;"
+							       onchange="onFileChangeIn(this,'editFileName','editFileClr','<%= escJs(imgName.isEmpty() ? "선택된 파일 없음" : "기존 이미지 유지 중: " + imgName) %>')">
+							<label for="editFile" class="ed_file_btn">📎 이미지 변경</label>
+							<span id="editFileName" class="ed_file_name <%= !imgName.isEmpty() ? "has_file" : "" %>">
+								<%= !imgName.isEmpty() ? ("기존 이미지 유지 중: " + esc(imgName)) : "선택된 파일 없음" %>
+							</span>
+							<button type="button" id="editFileClr" class="ed_file_clr"
+							        style="display:none;"
+							        onclick="clearFileIn('editFile','editFileName','editFileClr','<%= escJs(imgName.isEmpty() ? "선택된 파일 없음" : "기존 이미지 유지 중: " + imgName) %>')">×</button>
+						</div>
+						<textarea id="editArea" name="content" class="inline_edit_area" required><%= esc(content) %></textarea>
+					</div>
+				</div>
+
+				<% if (!imgName.isEmpty()) { %>
+					<div class="inline_edit_row">
+						<label class="inline_edit_label">현재 첨부 이미지 (새 파일 미선택 시 유지)</label>
+						<img src="<%= ctx %>/myshop/productImage/<%= esc(imgName) %>" alt="기존 첨부 이미지" class="feed_img">
+					</div>
+				<% } %>
+
+				<div class="inline_edit_actions">
+					<button type="button" class="btn btn_secondary" onclick="location.href='<%= ctx %>/board/post_list.jsp?category=<%= esc(category) %>&post_id=<%= detail.getPost_id() %>'">취소</button>
+					<button type="submit" class="btn btn_primary">수정 완료</button>
+				</div>
+			</form>
+		</div>
+		<% } else if (detail != null) { %>
+		<div class="box">
+			<div class="section"><b><%= esc(writerNick) %></b></div>
 			<% if (!imgName.isEmpty()) { %>
-				<div class="section"><img src="<%= ctx %>/myshop/productImage/<%= imgName %>" alt="업로드 이미지" class="feed_img"></div>
+				<div class="section"><img src="<%= ctx %>/myshop/productImage/<%= esc(imgName) %>" alt="업로드 이미지" class="feed_img"></div>
 			<% } %>
 			<div class="section"><h2 style="margin:0;"><%= esc(subject) %></h2></div>
 			<div class="section rich_body"><%= renderContent(content) %></div>
 
 			<div class="section action_bar">
-				<button type="button" class="btn_like <%= isLiked ? "liked" : "" %>" onclick="submitLike('<%= detail.getPost_id() %>', '<%= category %>')">
+				<button type="button" class="btn_like <%= isLiked ? "liked" : "" %>" onclick="submitLike('<%= detail.getPost_id() %>', '<%= escJs(category) %>')">
 					<span><%= isLiked ? "❤️" : "🤍" %></span><span>좋아요</span><span><%= likeCount %></span>
 				</button>
-				<button type="button" class="btn btn_report" onclick="submitReport('postReportForm', {post_id:'<%= detail.getPost_id() %>', category:'<%= category %>'})">
+				<button type="button" class="btn btn_report" onclick="submitReport('postReportForm', {post_id:'<%= detail.getPost_id() %>', category:'<%= escJs(category) %>'})">
 					<span>🚨</span><span>신고</span>
 				</button>
 			</div>
@@ -482,7 +635,7 @@
 			<div class="section">
 				<form method="post" action="post_comment_pro.jsp">
 					<input type="hidden" name="post_id" value="<%= detail.getPost_id() %>">
-					<input type="hidden" name="category" value="<%= category %>">
+					<input type="hidden" name="category" value="<%= esc(category) %>">
 					<textarea name="commentContent" rows="3" placeholder="댓글을 입력하세요" class="inp" style="resize:vertical;"></textarea>
 					<div style="text-align:right; margin-top:6px;"><button type="submit" class="btn btn_primary">댓글 등록</button></div>
 				</form>
@@ -501,26 +654,26 @@
 						for (CommentDto rc : rootComments) {
 							int cid = rc.getComment_id();
 							List<CommentDto> children = repliesByRoot.getOrDefault(cid, new ArrayList<CommentDto>());
-							String cNick = (rc.getNickname() != null && !rc.getNickname().isEmpty()) ? rc.getNickname() : "익명";
+							String cNick = (rc.getNickname() != null && !rc.getNickname().trim().isEmpty()) ? rc.getNickname().trim() : "익명";
 							String cDate = (rc.getReg_date() != null) ? sdf.format(rc.getReg_date()) : "";
 							boolean cBlind = (rc.getIs_blinded() == 1);
 					%>
 						<div class="cmt_card">
 							<div class="cmt_top">
-								<span class="avatar"><%= cNick.substring(0, 1).toUpperCase() %></span>
-								<div class="meta"><span class="nick"><%= cNick %></span><span class="date"><%= cDate %></span></div>
+								<span class="avatar"><%= esc(cNick.substring(0, 1).toUpperCase()) %></span>
+								<div class="meta"><span class="nick"><%= esc(cNick) %></span><span class="date"><%= esc(cDate) %></span></div>
 								<div class="cmt_btns">
-									<% if (!cBlind) { %><button type="button" class="btn btn_mini" onclick="openReplyTo('<%= cid %>', '<%= cNick %>')">답글</button><% } %>
-									<button type="button" class="btn btn_mini btn_danger" onclick="submitReport('commentReportForm', {comment_id:'<%= cid %>', post_id:'<%= detail.getPost_id() %>', category:'<%= category %>'})">신고</button>
+									<% if (!cBlind) { %><button type="button" class="btn btn_mini" onclick="openReplyTo('<%= cid %>', '<%= escJs(cNick) %>')">답글</button><% } %>
+									<button type="button" class="btn btn_mini btn_danger" onclick="submitReport('commentReportForm', {comment_id:'<%= cid %>', post_id:'<%= detail.getPost_id() %>', category:'<%= escJs(category) %>'})">신고</button>
 								</div>
 							</div>
-							<div class="cmt_txt <%= cBlind ? "blind" : "" %>"><%= cBlind ? BLIND_COMMENT_MSG : rc.getContent() %></div>
+							<div class="cmt_txt <%= cBlind ? "blind" : "" %>"><%= cBlind ? esc(BLIND_COMMENT_MSG) : renderContent(rc.getContent()) %></div>
 							<button type="button" id="toggle_btn_<%= cid %>" class="toggle_btn reply_toggle_btn" data-count="<%= children.size() %>" onclick="toggleRepliesPanel('<%= cid %>', this)">+ 답글 보기 (<%= children.size() %>)</button>
 
 							<div id="replies_panel_<%= cid %>" class="replies_box" style="display:none;">
 								<% for (CommentDto rep : children) {
 									int repId = rep.getComment_id();
-									String rNick = (rep.getNickname() != null && !rep.getNickname().isEmpty()) ? rep.getNickname() : "익명";
+									String rNick = (rep.getNickname() != null && !rep.getNickname().trim().isEmpty()) ? rep.getNickname().trim() : "익명";
 									String rDate = (rep.getReg_date() != null) ? sdf.format(rep.getReg_date()) : "";
 									boolean rBlind = (rep.getIs_blinded() == 1);
 									String mTag = rBlind ? "" : mentionMap.getOrDefault(repId, "");
@@ -530,25 +683,25 @@
 									<div class="rep_item <%= isNested ? "nested" : "" %>">
 										<div class="cmt_top">
 											<span class="branch">└</span>
-											<span class="avatar sm"><%= rNick.substring(0, 1).toUpperCase() %></span>
-											<div class="meta"><span class="nick"><%= rNick %></span><span class="date"><%= rDate %></span></div>
+											<span class="avatar sm"><%= esc(rNick.substring(0, 1).toUpperCase()) %></span>
+											<div class="meta"><span class="nick"><%= esc(rNick) %></span><span class="date"><%= esc(rDate) %></span></div>
 											<div class="cmt_btns">
-												<% if (!rBlind) { %><button type="button" class="btn btn_mini" onclick="openReplyTo('<%= cid %>', '<%= rNick %>')">답글</button><% } %>
-												<button type="button" class="btn btn_mini btn_danger" onclick="submitReport('commentReportForm', {comment_id:'<%= repId %>', post_id:'<%= detail.getPost_id() %>', category:'<%= category %>'})">신고</button>
+												<% if (!rBlind) { %><button type="button" class="btn btn_mini" onclick="openReplyTo('<%= cid %>', '<%= escJs(rNick) %>')">답글</button><% } %>
+												<button type="button" class="btn btn_mini btn_danger" onclick="submitReport('commentReportForm', {comment_id:'<%= repId %>', post_id:'<%= detail.getPost_id() %>', category:'<%= escJs(category) %>'})">신고</button>
 											</div>
 										</div>
-										<div class="cmt_txt <%= rBlind ? "blind" : "" %>"><% if (!mTag.isEmpty()) { %><span class="mention"><%= mTag %></span><% } %><%= rBody %></div>
+										<div class="cmt_txt <%= rBlind ? "blind" : "" %>"><% if (!rBlind && !mTag.isEmpty()) { %><span class="mention"><%= esc(mTag) %></span><% } %><%= rBlind ? esc(BLIND_COMMENT_MSG) : renderContent(rBody) %></div>
 									</div>
 								<% } %>
 
 								<div id="reply_box_<%= cid %>" class="rep_form">
 									<form method="post" action="post_comment_pro.jsp">
-										<div id="reply_target_<%= cid %>" class="rep_badge"><%= cNick %>님에게 답글 작성 중</div>
+										<div id="reply_target_<%= cid %>" class="rep_badge"><%= esc(cNick) %>님에게 답글 작성 중</div>
 										<input type="hidden" name="post_id" value="<%= detail.getPost_id() %>">
-										<input type="hidden" name="category" value="<%= category %>">
+										<input type="hidden" name="category" value="<%= esc(category) %>">
 										<input type="hidden" name="parent_comment_id" value="<%= cid %>">
-										<input type="hidden" name="target_nick" value="<%= cNick %>">
-										<textarea name="commentContent" rows="2" placeholder="<%= cNick %>님에게 답글을 입력하세요" class="inp"></textarea>
+										<input type="hidden" name="target_nick" value="<%= esc(cNick) %>">
+										<textarea name="commentContent" rows="2" placeholder="<%= esc(cNick) %>님에게 답글을 입력하세요" class="inp"></textarea>
 										<div style="text-align:right; margin-top:6px;"><button type="submit" class="btn btn_primary">답글 등록</button></div>
 									</form>
 								</div>
@@ -564,31 +717,41 @@
 	</main>
 
 	<aside class="col_right">
-		<form method="post" action="post_list_pro.jsp" enctype="multipart/form-data">
+		<form method="post" action="post_list_pro.jsp" enctype="multipart/form-data"
+		      onsubmit="return validateCategoryBeforeSubmit(this, 'category');">
 			<div class="box">
 				<div class="ed_head">
 					<span>글쓰기 에디터</span>
-					<select name="category">
-						<% for (String[] t : new String[][]{{"FREE","FREE"},{"CERT","CERT"},{"MAGAZINE","MAGAZINE"},{"NOTICE","공지"}}) { %>
-							<option value="<%= t[0] %>" <%= t[0].equals(category) ? "selected" : "" %>><%= t[1] %></option>
+					<select name="category" onchange="onCategoryChange(this);">
+						<%
+							String defaultWriteCat = (!canManageRestrictedCat && isRestrictedCategory(category)) ? "FREE" : category;
+							for (String[] t : new String[][]{{"FREE","FREE"},{"CERT","CERT"},{"MAGAZINE","MAGAZINE"},{"NOTICE","공지"}}) {
+								boolean restricted = isRestrictedCategory(t[0]);
+								boolean disabledOpt = restricted && !canManageRestrictedCat;
+						%>
+							<option value="<%= t[0] %>"
+								<%= t[0].equals(defaultWriteCat) ? "selected" : "" %>
+								<%= disabledOpt ? "disabled" : "" %>>
+								<%= t[1] %>
+							</option>
 						<% } %>
 					</select>
 				</div>
 				<div class="ed_pad">
 					<div class="ed_box">
 						<div class="ed_bar">
-							<button type="button" class="ed_tool" onclick="wrapSel('**','**','굵은 글씨')"><b>B</b></button>
-							<button type="button" class="ed_tool" onclick="wrapSel('*','*','기울인 글씨')"><i>I</i></button>
-							<button type="button" class="ed_tool" onclick="wrapSel('<u>','</u>','밑줄 글씨')"><u>U</u></button>
-							<button type="button" class="ed_tool" onclick="insertLink()">🔗</button>
-							<button type="button" class="ed_tool" onclick="prefixLines('> ','인용 문장')">≡</button>
-							<button type="button" class="ed_tool" onclick="prefixLines('• ','항목 내용')">▤</button>
+							<button type="button" class="ed_tool" onclick="wrapSelIn('edArea','**','**','굵은 글씨')"><b>B</b></button>
+							<button type="button" class="ed_tool" onclick="wrapSelIn('edArea','*','*','기울인 글씨')"><i>I</i></button>
+							<button type="button" class="ed_tool" onclick="wrapSelIn('edArea','<u>','</u>','밑줄 글씨')"><u>U</u></button>
+							<button type="button" class="ed_tool" onclick="insertLinkIn('edArea')">🔗</button>
+							<button type="button" class="ed_tool" onclick="prefixLinesIn('edArea','> ','인용 문장')">≡</button>
+							<button type="button" class="ed_tool" onclick="prefixLinesIn('edArea','• ','항목 내용')">▤</button>
 						</div>
 						<div class="ed_attach">
-							<input type="file" name="pimage" id="edFile" accept="image/*" style="display:none;" onchange="onFileChange(this)">
+							<input type="file" name="pimage" id="edFile" accept="image/*" style="display:none;" onchange="onFileChangeIn(this,'edFileName','edFileClr','선택된 파일 없음')">
 							<label for="edFile" class="ed_file_btn">📎 이미지 첨부</label>
 							<span id="edFileName" class="ed_file_name">선택된 파일 없음</span>
-							<button type="button" id="edFileClr" class="ed_file_clr" onclick="clearFile()">×</button>
+							<button type="button" id="edFileClr" class="ed_file_clr" onclick="clearFileIn('edFile','edFileName','edFileClr','선택된 파일 없음')">×</button>
 						</div>
 						<input type="text" name="subject" placeholder="제목을 입력하세요" class="inp ed_subj">
 						<textarea id="edArea" name="content" placeholder="내용을 입력하세요" class="ed_area"></textarea>
